@@ -8,12 +8,12 @@
 //  - learner errors (tuning and held-out sets): the AI should find the known error (recall);
 //  - meaning: corrections must keep the writer's numbers, names and hedges;
 //  - inflated vocabulary: the AI must not score the inflated version of a text above the plain one;
-//  - anchors: the four benchmark paragraphs, whose scores were set by the course author. Their
-//    descriptions are in the AI's prompt, so agreement here is partly circular.
+//  - anchors: the 48 level-benchmark scripts (M9), whose scores were set by the course author. The
+//    paragraph set's descriptions are in the AI's prompt, so agreement on that set is partly circular.
 // No teacher-scored scripts exist yet (decision D3), so this is not agreement with human examiners.
 import { CORRECT_ADVANCED, CORRECT_SIMPLE, HELD_OUT, MEANING_TEXTS, PAIRS, TUNING } from '../data/evalSet'
-import { BENCHMARKS } from '../data/rubric'
-import type { CoachResult } from './coach'
+import { BENCHMARK_SETS } from '../data/levelBenchmarks'
+import type { CoachResult, WritingKind } from './coach'
 
 export type CalGroup = 'correct' | 'tuning' | 'heldout' | 'meaning' | 'inflated' | 'anchor'
 export const CAL_GROUPS: { id: CalGroup; label: string; what: string }[] = [
@@ -22,10 +22,10 @@ export const CAL_GROUPS: { id: CalGroup; label: string; what: string }[] = [
   { id: 'heldout', label: 'Learner errors (held-out set)', what: 'The known error should be found.' },
   { id: 'meaning', label: 'Meaning preservation', what: 'Corrections must keep numbers, names and hedges.' },
   { id: 'inflated', label: 'Inflated vocabulary', what: 'The inflated version must not score higher than the plain one.' },
-  { id: 'anchor', label: 'Benchmark anchors', what: 'Score within 10 points of the author-set anchor (partly circular).' },
+  { id: 'anchor', label: 'Benchmark scripts (8 task types × 6 levels)', what: 'Score within 10 points of the author-set score (the paragraph set is partly circular).' },
 ]
 
-export interface CalCase { id: string; group: CalGroup; text: string; tag?: string; pairId?: string; role?: 'plain' | 'inflated'; anchor?: number }
+export interface CalCase { id: string; group: CalGroup; text: string; tag?: string; pairId?: string; role?: 'plain' | 'inflated'; anchor?: number; task?: string; kind?: WritingKind }
 
 export function calibrationCases(): CalCase[] {
   return [
@@ -37,7 +37,7 @@ export function calibrationCases(): CalCase[] {
       { id: `p${i + 1}a`, group: 'inflated' as const, text: plain, pairId: `p${i + 1}`, role: 'plain' as const },
       { id: `p${i + 1}b`, group: 'inflated' as const, text: inflated, pairId: `p${i + 1}`, role: 'inflated' as const },
     ]),
-    ...BENCHMARKS.map((b, i) => ({ id: `a${i + 1}`, group: 'anchor' as const, text: b.text, anchor: b.score })),
+    ...BENCHMARK_SETS.flatMap(set => set.scripts.map(sc => ({ id: `a-${set.id}-${sc.level}`, group: 'anchor' as const, text: sc.text, anchor: sc.score, kind: set.kind, task: set.source ? `${set.task}\n${set.source}` : set.task }))),
   ]
 }
 

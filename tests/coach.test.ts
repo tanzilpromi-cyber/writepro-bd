@@ -134,7 +134,7 @@ test('calibration summary: inflated vocabulary scored higher counts as a failure
   const cases = calibrationCases().filter(c => c.group === 'inflated' || c.group === 'anchor')
   const outcomes = cases.map(c => {
     const r = ruleEvaluate(c.text, 'Paragraph')
-    r.overall = c.group === 'anchor' ? (c.anchor ?? 0) + (c.id === 'a1' ? 15 : 5) : c.role === 'inflated' && c.pairId === 'p1' ? 80 : 60
+    r.overall = c.group === 'anchor' ? (c.anchor ?? 0) + (c.id === 'a-paragraph-1' ? 15 : 5) : c.role === 'inflated' && c.pairId === 'p1' ? 80 : 60
     return judge(c, r)
   })
   const s = summarise(cases, outcomes)

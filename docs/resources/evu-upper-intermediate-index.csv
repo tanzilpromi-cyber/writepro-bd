@@ -1,0 +1,102 @@
+unit,title,section,printed_page,pdf_page,writepro_coverage,writepro_location,priority,note
+1,Learning vocabulary,Effective vocabulary learning,8,9,Partial,"Vocab page: spaced review, retention checks (M4)",Medium,Learning method; the app already schedules review. Use only as a reference for study advice.
+2,Organising a vocabulary notebook,Effective vocabulary learning,10,11,Covered,Vocab notebook (M4),Low,App notebook exists.
+3,Using your dictionary,Effective vocabulary learning,12,13,Missing,—,Medium,"No lesson on dictionary use (part of speech, register labels, example sentences)."
+4,Guessing and explaining meaning,Effective vocabulary learning,14,15,Partial,Reading: inference questions (M5); m10-l13 Making Inferences,High,Guessing word meaning from context is not taught as a separate skill; it matters for BCS/Bank comprehension.
+5,"Countries, nationalities and languages",Topics,16,17,Out of scope,—,Low,Low exam-writing value.
+6,The weather,Topics,18,19,Partial,Descriptive writing topics,Low,Weather vocabulary for descriptive essays and climate topics.
+7,Describing people: appearance,Topics,20,21,Out of scope,—,Low,
+8,Describing people: personality,Topics,22,23,Partial,Descriptive essays,Low,Personality adjectives for descriptive writing and letters of reference.
+9,Idioms describing people,Topics,24,25,Out of scope,—,Low,Idioms about people are informal; not for exam essays.
+10,Relationships,Topics,26,27,Out of scope,—,Low,
+11,At home,Topics,28,29,Out of scope,—,Low,
+12,Everyday minor problems,Topics,30,31,Out of scope,—,Low,
+13,Global problems,Topics,32,33,Covered,"Vocab: Social Issues, Development, International Relations",High,"Core essay topics (poverty, conflict, disasters)."
+14,Education,Topics,34,35,Covered,Vocab: Education,High,Core essay topic.
+15,Higher education,Topics,36,37,Covered,Vocab: Education; IBA topics,Medium,
+16,Work,Topics,38,39,Covered,"Vocab: Business, Public Administration",High,
+17,Business,Topics,40,41,Covered,"Vocab: Business, Economic",High,Bank and IBA writing.
+18,Sport,Topics,42,43,Out of scope,—,Low,
+19,Art and literature,Topics,44,45,Partial,—,Low,Occasional BCS essay topics on literature and culture.
+20,Theatre and cinema,Topics,46,47,Out of scope,—,Low,
+21,Music,Topics,48,49,Out of scope,—,Low,
+22,Food,Topics,50,51,Out of scope,—,Low,Food security vocabulary is covered under Development instead.
+23,Physical geography,Topics,52,53,Partial,Vocab: Environment,Medium,"Rivers, coasts and deltas are central to Bangladesh topics."
+24,Environmental problems,Topics,54,55,Covered,Vocab: Environment,High,Core essay topic.
+25,Towns,Topics,56,57,Partial,Vocab: Development; composition tasks on urbanisation,Medium,
+26,The natural world,Topics,58,59,Partial,Vocab: Environment,Low,
+27,Clothes,Topics,60,61,Out of scope,—,Low,
+28,Health and medicine,Topics,62,63,Partial,Vocab: Social Issues,Medium,Public-health vocabulary.
+29,Medicine and technology,Topics,64,65,Partial,Vocab: Science & Technology,Low,
+30,Health and lifestyle,Topics,66,67,Partial,—,Low,
+31,Travel,Topics,68,69,Out of scope,—,Low,"Note: ""travel"" uncountable is taught in unit 83."
+32,Holidays,Topics,70,71,Out of scope,—,Low,
+33,Science and technology,Topics,72,73,Covered,Vocab: Science & Technology,High,
+34,Computers,Topics,74,75,Covered,Vocab: Science & Technology,Medium,
+35,Communications and the Internet,Topics,76,77,Covered,Vocab: Science & Technology,Medium,
+36,Social media,Topics,78,79,Partial,Topics on social media; vocab partly,Medium,Frequent essay topic.
+37,The press and the media,Topics,80,81,Partial,Reading passages; m7-l04 news translation,High,Press vocabulary helps news and editorial translation.
+38,Politics and public institutions,Topics,82,83,Covered,"Vocab: Governance, Public Administration",High,BCS topics.
+39,Crime,Topics,84,85,Partial,Vocab: Social Issues,Medium,
+40,Money,Topics,86,87,Covered,"Vocab: Economic, Business",High,Bank exams.
+41,Describing objects,Topics,88,89,Out of scope,—,Low,
+42,Belief and opinion,Feelings and actions,90,91,Partial,"m5-l03 Thesis; m10-l02 Hedging; m10-l15 Fact, opinion and claim",High,Verbs and phrases for stating and qualifying opinions are spread over lessons; no single unit.
+43,Pleasant and unpleasant feelings,Feelings and actions,92,93,Out of scope,—,Low,
+44,"Like, dislike and desire",Feelings and actions,94,95,Out of scope,—,Low,
+45,Speaking,Feelings and actions,96,97,Partial,m1-l10 Direct and indirect speech,Medium,"Reporting verbs (claim, argue, admit) matter for summaries."
+46,The six senses,Feelings and actions,98,99,Out of scope,—,Low,
+47,What your body does,Feelings and actions,100,101,Out of scope,—,Low,
+48,Praising and criticising,Feelings and actions,102,103,Partial,—,Medium,Evaluative language for letters to the editor and reports.
+49,Emotions and moods,Feelings and actions,104,105,Out of scope,—,Low,
+50,Commenting on problematic situations,Feelings and actions,106,107,Partial,—,Medium,Phrases for describing problems: useful in letters and problem-solution essays.
+51,"Number, quantity, degree and intensity",Basic concepts,108,109,Partial,"m10-l03 Describing Trends, Numbers and Data",High,Degree and intensity words for data commentary.
+52,Numbers and shapes,Basic concepts,110,111,Partial,m10-l03,Medium,
+53,Time,Basic concepts,112,113,Partial,m2-l01 tenses; m1-l24 adverbial clauses,Low,
+54,Distances and dimensions,Basic concepts,114,115,Out of scope,—,Low,
+55,"Obligation, need, possibility and probability",Basic concepts,116,117,Covered,m2-l10 Modal Verbs; m10-l02 Hedging,High,Check for consistency with the app's modal and hedging lessons.
+56,Sound and light,Basic concepts,118,119,Out of scope,—,Low,
+57,Possession and giving,Basic concepts,120,121,Out of scope,—,Low,
+58,Movement and speed,Basic concepts,122,123,Out of scope,—,Low,
+59,"Texture, brightness, weight and density",Basic concepts,124,125,Out of scope,—,Low,
+60,"Success, failure and difficulty",Basic concepts,126,127,Partial,—,Medium,Success and failure vocabulary for evaluating policies.
+61,Time: connecting words and expressions,Connecting and linking words,128,129,Partial,m1-l24 Adverbial Clauses,Medium,
+62,Condition,Connecting and linking words,130,131,Covered,m1-l11 Conditional Sentences,High,"Vocabulary side (provided that, unless, in case) complements the grammar lesson."
+63,"Cause, reason, purpose and result",Connecting and linking words,132,133,Covered,m2-l04 Conjunctions and Linking Words; m4-l09,High,
+64,Concession and contrast,Connecting and linking words,134,135,Partial,m2-l04; m4-l09; m5-l09 Counterarguments,High,"Concession verbs (acknowledge, concede, admit) and the on the other hand / on the contrary distinction are not taught explicitly."
+65,Addition,Connecting and linking words,136,137,Covered,m4-l09 Transition Words,Medium,
+66,Referring words,Connecting and linking words,138,139,Covered,m4-l06 Cohesion,High,
+67,Discourse markers in spoken English,Connecting and linking words,140,141,Out of scope,—,Low,Spoken English.
+68,Linking words in writing,Connecting and linking words,142,143,Covered,m4-l09; m5-l11,High,"Adds ""Lastly"" vs ""At last"" and cross-referencing phrases."
+69,Talking and communicating,Connecting and linking words,144,145,Out of scope,—,Low,
+70,Suffixes,Word formation,146,147,Missing,—,High,No word-formation teaching. Word-class errors (complain/complaint) are common for Bangladeshi learners.
+71,Prefixes,Word formation,148,149,Missing,—,High,Prefixes for meaning and antonyms (IBA antonym items).
+72,Roots,Word formation,150,151,Missing,—,Medium,Latin roots help guess meanings in IBA vocabulary items.
+73,Abstract nouns,Word formation,152,153,Missing,—,High,Abstract nouns underpin formal style and nominalisation.
+74,Compound adjectives,Word formation,154,155,Missing,—,Medium,"Compound adjectives (well-paid, long-term) are frequent in formal writing."
+75,Compound nouns 1: noun + noun,Word formation,156,157,Partial,—,Low,
+76,Compound nouns 2: verb + preposition,Word formation,158,159,Missing,—,Low,
+77,Binomials,Word formation,160,161,Missing,—,Low,
+78,Abbreviations and acronyms,Word formation,162,163,Partial,Vocab entries mention some abbreviations,Medium,Formal-writing conventions for acronyms.
+79,Multi-word expressions,Word formation,164,165,Partial,m3-l02 Collocations,Medium,
+80,Words commonly mispronounced,Words and pronunciation,166,167,Out of scope,—,Low,Pronunciation; the app is a writing course.
+81,Onomatopoeic words,Words and pronunciation,168,169,Out of scope,—,Low,
+82,Homophones and homographs,Words and pronunciation,170,171,Missing,Proofreading lesson m10-l10 does not list homophones,Medium,"Homophones (their/there, principal/principle) cause spelling errors in writing."
+83,Uncountable nouns,Counting people and things,172,173,Covered,m2-l05; m2-l14; rule engine,High,"Agrees with the app (information, advice, news uncountable)."
+84,Words that only occur in the plural,Counting people and things,174,175,Partial,m2-l14,Medium,
+85,Countable and uncountable nouns with different meanings,Counting people and things,176,177,Partial,m2-l05,Medium,Different meanings (a paper / paper) not taught.
+86,Making uncountable nouns countable,Counting people and things,178,179,Partial,m2-l05 (a piece of advice),Medium,
+87,Collective nouns,Counting people and things,180,181,Partial,m2 collective nouns,Medium,Agreement with collective nouns.
+88,Containers and contents,Counting people and things,182,183,Out of scope,—,Low,
+89,Expressions with do and make,Phrasal verbs and verb-based expressions,184,185,Partial,m3-l02 Collocations,High,do/make collocations are a frequent learner error.
+90,Expressions with bring and take,Phrasal verbs and verb-based expressions,186,187,Missing,—,Low,Phrasal verbs are often less formal; teach with register notes.
+91,Expressions with get,Phrasal verbs and verb-based expressions,188,189,Missing,—,Low,
+92,Expressions with set and put,Phrasal verbs and verb-based expressions,190,191,Missing,—,Low,
+93,Expressions with come and go,Phrasal verbs and verb-based expressions,192,193,Missing,—,Low,
+94,Expressions with other common verbs,Phrasal verbs and verb-based expressions,194,195,Missing,—,Low,
+95,Formal and informal words 1,Varieties and styles,196,197,Covered,m3-l03 Formal and Informal Register; m3-l01,High,"DIFFERS from the app on ""utilise"": see the report."
+96,Formal and informal words 2,Varieties and styles,198,199,Covered,m3-l03,High,
+97,Similes,Varieties and styles,200,201,Out of scope,—,Low,Similes and proverbs are clichés in exam essays; the app advises against them.
+98,Proverbs,Varieties and styles,202,203,Out of scope,—,Low,As 97.
+99,The language of signs and notices,Varieties and styles,204,205,Partial,m8-l07 Notices,Medium,Formal wording in notices.
+100,Headline English,Varieties and styles,206,207,Partial,m7-l04 News translation; reading,Medium,Headline conventions help with news-based reading and translation.
+101,US English,Varieties and styles,208,209,Missing,—,Medium,British vs US spelling consistency is not taught.

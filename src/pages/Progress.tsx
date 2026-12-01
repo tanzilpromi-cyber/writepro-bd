@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useStore, localDate } from '../store/store'
 import { useT } from '../i18n'
 import { href } from '../router'
@@ -10,13 +10,21 @@ import { currentLevel, moduleProgress, retention } from '../engine/learning'
 import { lessonForTag } from '../engine/coach'
 import { LEVELS } from '../data/assessment'
 import { errorRate, scoredFeedback } from '../engine/scoring'
+import { growthReport, recordVocabSnapshot, TREND_LABEL, vocabCounts, weaknessTrends, MIN_WINDOW_WORDS } from '../engine/growth'
+import { KNOW_LABELS } from '../engine/vocabKnowledge'
 
 function weekStart(d: Date) { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return localDate(x) }
 
 export default function Progress() {
   const t = useT()
-  const { state } = useStore()
+  const { state, update } = useStore()
   const level = currentLevel(state)
+  // M9: keep a weekly snapshot of vocabulary knowledge so growth can be shown over time.
+  useEffect(() => { update(s => { recordVocabSnapshot(s) }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const growth = useMemo(() => growthReport(state), [state.assessment, state.program?.monthly]) // eslint-disable-line react-hooks/exhaustive-deps
+  const trends = useMemo(() => weaknessTrends(state.feedback), [state.feedback])
+  const vNow = useMemo(() => vocabCounts(state), [state.vocab, state.wordEvidence, state.feedback]) // eslint-disable-line react-hooks/exhaustive-deps
+  const vFirst = state.vocabHistory[0]
 
   const weeks = useMemo(() => {
     const out: { key: string; label: string; words: number; answered: number; correct: number; days: number; scores: number[]; grammar: number[]; errRate: number[] }[] = []
@@ -61,7 +69,7 @@ export default function Progress() {
   const completingButNotImproving = lessonsDone >= 8 && trend !== null && trend <= 0
 
   return (
-    <div className="grid gap-6 fade-in">
+    <div className="grid gap-6 fade-in [&>*]:min-w-0">
       <PageHeader eyebrow={`Level ${level} · ${LEVELS[level - 1].name}`} title={t('progress')} sub="Measures whether you are actually improving, not just completing lessons." />
 
       <Section title="Weekly report" right={<span className="text-xs text-muted">Week of {thisW.label}</span>}>
@@ -92,6 +100,50 @@ export default function Progress() {
           <LineChart points={weeks.map(w => ({ label: w.label, value: w.answered ? Math.round((w.correct / w.answered) * 100) : null }))} unit="%" />
         </Section>
       </div>
+
+      <Section title="Growth since your baseline" right={<a className="text-sm font-medium text-navy hover:underline" href={href('levels')}>What each level looks like</a>}>
+        {!growth ? <p className="text-sm text-muted">Take the placement assessment to set your baseline.</p> : (
+          <>
+            <p className="mb-3 text-sm">Baseline: placement assessment, {growth.baselineDate.slice(0, 10)} (level {growth.baselineLevel}). {growth.latestLabel ? <>Latest: {growth.latestLabel}, {growth.latestDate?.slice(0, 10)} (level {growth.latestLevel}).</> : 'No monthly proficiency exam yet: growth appears after your first one.'}</p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm" aria-label="Growth since baseline">
+                <thead><tr className="text-left text-muted"><th className="py-1 pr-3 font-medium">Skill</th><th className="pr-3 font-medium">Baseline</th><th className="pr-3 font-medium">Latest</th><th className="pr-3 font-medium">Change</th><th className="font-medium">Measured by</th></tr></thead>
+                <tbody>{growth.rows.map(r => (
+                  <tr key={r.key} className="border-t border-line align-top">
+                    <td className="py-1.5 pr-3">{r.label}{r.note && <span className="block text-xs text-muted">{r.note}</span>}</td>
+                    <td className="pr-3 tnum">{r.baseline ?? '—'}</td><td className="pr-3 tnum">{r.latest ?? '—'}</td>
+                    <td className={`pr-3 tnum ${r.change === null ? 'text-muted' : r.change > 0 ? 'text-good' : r.change < 0 ? 'text-bad' : ''}`}>{r.change === null ? '—' : `${r.change > 0 ? '+' : ''}${r.change}`}</td>
+                    <td className="text-muted">{r.basis}</td></tr>))}</tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-muted">Scores are percentages. Different exams use different items, so small changes (a few points) may not mean real growth.</p>
+          </>
+        )}
+      </Section>
+
+      <Section title="Weakness trends">
+        {!trends ? <p className="text-sm text-muted">Trends appear once you have written at least {MIN_WINDOW_WORDS * 2} words of checked writing ({state.feedback.filter(f => f.words >= 20).reduce((a, f) => a + f.words, 0)} so far).</p> : (
+          <>
+            <p className="mb-3 text-sm text-muted">Detected errors per 1,000 words in your earlier writing ({trends.earlyWords.toLocaleString()} words) and your recent writing ({trends.recentWords.toLocaleString()} words). Only errors the checker can detect are counted.</p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-sm" aria-label="Weakness trends">
+                <thead><tr className="text-left text-muted"><th className="py-1 pr-3 font-medium">Error type</th><th className="pr-3 font-medium">Earlier</th><th className="pr-3 font-medium">Recent</th><th className="font-medium">Trend</th></tr></thead>
+                <tbody>{trends.trends.slice(0, 10).map(t => { const l = lessonForTag(t.tag); return (
+                  <tr key={t.tag} className="border-t border-line"><td className="py-1.5 pr-3">{l ? <a className="hover:underline" href={href('lesson', l.lesson)}>{l.area}</a> : t.tag}</td>
+                    <td className="pr-3 tnum">{t.early}</td><td className="pr-3 tnum">{t.recent}</td><td><Pill tone={TREND_LABEL[t.status].tone}>{TREND_LABEL[t.status].en}</Pill></td></tr>) })}</tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Section>
+
+      <Section title="Vocabulary knowledge">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{([1, 2, 3, 4] as const).map((l, i) => (
+          <div key={l} className="rounded-md border border-line p-3"><div className="text-xs text-muted">{KNOW_LABELS[l].en}</div>
+            <div className="font-display text-2xl font-semibold tnum">{vNow[i]}</div>
+            <div className="text-[11.5px] text-faint">{vFirst && vFirst.date !== state.vocabHistory[state.vocabHistory.length - 1]?.date ? `${vNow[i] - vFirst.counts[i] >= 0 ? '+' : ''}${vNow[i] - vFirst.counts[i]} since ${vFirst.date}` : KNOW_LABELS[l].basis}</div></div>))}</div>
+        <p className="mt-2 text-xs text-muted">Each level needs its own evidence: recognition (flashcards, self-rated), understanding (meaning questions), controlled use (sentence items), productive use (the word in your own writing with no detected error).</p>
+      </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Most common mistakes">

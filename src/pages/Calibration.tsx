@@ -3,7 +3,6 @@ import { useStore } from '../store/store'
 import { PageHeader, Pill, Section } from '../components/ui'
 import { useAiAvailable } from '../components/AiAssist'
 import { aiErrorMessage, aiEvaluate } from '../engine/coach'
-import { BENCHMARK_PROMPT } from '../data/rubric'
 import { CAL_GROUPS, calibrationCases, judge, summarise, type CalGroup, type CalOutcome } from '../engine/calibration'
 
 const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`)
@@ -29,7 +28,7 @@ export default function Calibration() {
     for (const c of chosen) {
       if (ctl.signal.aborted) break
       try {
-        const r = await aiEvaluate(c.text, c.group === 'anchor' || c.group === 'inflated' ? 'Paragraph' : 'Free', { task: c.group === 'anchor' ? BENCHMARK_PROMPT : undefined, bangla: false, apiKey: state.apiKey, signal: ctl.signal })
+        const r = await aiEvaluate(c.text, c.kind ?? (c.group === 'inflated' ? 'Paragraph' : 'Free'), { task: c.task, bangla: false, apiKey: state.apiKey, signal: ctl.signal })
         out.push(judge(c, r))
       } catch (e) {
         if ((e as { code?: string })?.code === 'cancelled') break
@@ -48,7 +47,7 @@ export default function Calibration() {
     <div className="mx-auto max-w-4xl fade-in">
       <PageHeader eyebrow="AI quality check" title="AI calibration" sub="Runs the project's evaluation set through the AI coach and reports how often it agrees with the known answers. Use it after changing the prompt or the model." />
       <div className="mb-4 rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">
-        This is not agreement with human examiners: no teacher-scored scripts exist yet. The samples were written for this project, and the benchmark anchors were scored by the course author. Their descriptions are part of the AI's prompt, so agreement on anchors is partly circular.
+        This is not agreement with human examiners: no teacher-scored scripts exist yet. The samples were written for this project, and the 48 benchmark scripts were scored by the course author. The paragraph set's descriptions are part of the AI's prompt, so agreement on that set is partly circular.
       </div>
       {!ai.available ? (
         <Section title="AI is not available here"><p className="text-sm">Open the app on claude.ai, use a site with the WRITEPRO server, or add an API key in Settings.</p></Section>

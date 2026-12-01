@@ -16,6 +16,8 @@ import { inFrame } from '../lib/exportData'
 import { MOCK_EXAMS } from '../data/exams'
 import { DRILLS } from '../data/drills'
 import type { SkillScores } from '../types'
+import { growthReport, TREND_LABEL, weaknessTrends } from '../engine/growth'
+import { lessonForTag } from '../engine/coach'
 
 const SK: [keyof SkillScores, string][] = [['grammar', 'Grammar'], ['sentence', 'Sentences'], ['vocabulary', 'Vocabulary'], ['paragraph', 'Paragraph'], ['reading', 'Reading'], ['essay', 'Writing']]
 const basisText = (b?: string, engine?: string) => (b === 'ai' || (!b && engine === 'ai') ? 'AI-marked' : b === 'self' ? 'self-assessed' : b === 'pending' ? 'not marked' : 'estimate (earlier version)')
@@ -35,6 +37,8 @@ export default function LearnerReport() {
   const mocks = state.mocks.filter(m => m.submitted)
   const drills = Object.entries(state.drills).flatMap(([id, d]) => d.scores.filter(x => x.engine !== 'rule').map(x => ({ id, ...x })))
   const canPrint = !inFrame()
+  const growth = growthReport(state)
+  const trends = weaknessTrends(state.feedback)
   const td = 'py-1 pr-3 align-top'
   return (
     <div className="mx-auto grid max-w-3xl gap-6 fade-in print:max-w-none">
@@ -73,6 +77,20 @@ export default function LearnerReport() {
         {!state.assessment && !p?.monthly.length && <p className="text-sm text-muted">No assessments yet.</p>}
         <p className="mt-2 text-xs text-muted">* Provisional: writing not independently marked. Grammar, sentence, vocabulary and reading figures come from answer keys (combined with marked writing where it exists).</p>
       </section>
+
+      {growth && growth.latestLabel && (
+        <section className="card p-5">
+          <h2 className="mb-2 font-semibold">Growth since the baseline</h2>
+          <p className="text-sm text-muted">Placement assessment (level {growth.baselineLevel}) → {growth.latestLabel} (level {growth.latestLevel}). Changes are shown only between results measured the same way.</p>
+          <ul className="mt-2 grid gap-1 text-sm">{growth.rows.map(r => <li key={r.key} className="flex justify-between gap-3"><span>{r.label} <span className="text-muted">({r.basis})</span></span><span className="tnum">{r.change === null ? 'not compared' : `${r.baseline} → ${r.latest} (${r.change > 0 ? '+' : ''}${r.change})`}</span></li>)}</ul>
+        </section>)}
+
+      {trends && (
+        <section className="card p-5">
+          <h2 className="mb-2 font-semibold">Weakness trends</h2>
+          <p className="text-sm text-muted">Detected errors per 1,000 words: earlier writing ({trends.earlyWords} words) → recent writing ({trends.recentWords} words).</p>
+          <ul className="mt-2 grid gap-1 text-sm">{trends.trends.slice(0, 8).map(t => <li key={t.tag} className="flex justify-between gap-3"><span>{lessonForTag(t.tag)?.area ?? t.tag}</span><span className="tnum">{t.early} → {t.recent} · {TREND_LABEL[t.status].en}</span></li>)}</ul>
+        </section>)}
 
       {p && p.weekly.length > 0 && (
         <section className="card p-5">

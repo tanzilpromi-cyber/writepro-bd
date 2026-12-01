@@ -350,4 +350,6 @@ export interface UserState {
   /** M7 revision loops and the spaced review of weaknesses (keyed by error tag). */
   revisions: import('./engine/revision').RevisionRecord[]
   weaknessReview: Record<string, CardState>
+  /** M9: weekly snapshots of vocabulary-knowledge counts at levels 1–4. */
+  vocabHistory: { date: string; counts: [number, number, number, number] }[]
 }

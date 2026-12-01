@@ -14,6 +14,7 @@ import Translation from './pages/Translation'
 import Practice from './pages/Practice'
 import Coach from './pages/Coach'
 import Calibration from './pages/Calibration'
+import Levels from './pages/Levels'
 import Mock from './pages/Mock'
 import Progress from './pages/Progress'
 import Preferences from './pages/Preferences'
@@ -47,6 +48,7 @@ export default function App() {
       case 'program': case 'exam': case 'report': return <Program page={page} param={param} />
       case 'learnerreport': return <LearnerReport />
       case 'calibrate': return <Calibration />
+      case 'levels': return <Levels key={param} param={param} />
       default: return <Dashboard />
     }
   })()

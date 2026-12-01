@@ -119,7 +119,7 @@ Paragraph progression from 80 to 200 words; the full writing process (brainstorm
 ### M8 — Exam simulators (1–2 sessions) (**done**: 12 papers, at least 3 per track; a benchmark answer for every writing task with a three-way comparison; exam-day instructions; submit check; no official past papers used — see `docs/M8_COMPLETION_REPORT.md`)
 ≥ 3 papers per track; comparison against benchmark answers; exam instructions; past papers only from verified copies you provide.
 
-### M9 — Progress analytics and proficiency benchmarking (1 session)
+### M9 — Progress analytics and proficiency benchmarking (1 session) (**done**: 48 benchmark scripts, 8 task types × 6 levels; growth against the baseline measured the same way; weakness trends per 1,000 words; weekly vocabulary-level history — see `docs/M9_COMPLETION_REPORT.md`)
 Benchmark sets (task type × level); growth reports against baseline; the four vocabulary levels; weakness trends.
 
 ### M10 — Security, accessibility, validation, final testing (1–2 sessions)

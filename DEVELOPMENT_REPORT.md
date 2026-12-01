@@ -271,3 +271,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - plan mock days rotate through all papers.
 
   Tests: 101 unit/content tests and 13 browser suites.
+- **M9 — Progress analytics and proficiency benchmarking:** `docs/M9_COMPLETION_REPORT.md`. Summary:
+  - 48 benchmark scripts (8 task types × 6 levels), each with a score and reasons, on a new Writing levels page;
+  - growth from the placement assessment to the latest monthly exam, compared only between results measured the same way;
+  - weakness trends (detected errors per 1,000 words for each error type, earlier against recent writing);
+  - weekly vocabulary-knowledge snapshots;
+  - growth and trend sections in the printable learner report.
+
+  Tests: 107 unit/content tests and 14 browser suites.
