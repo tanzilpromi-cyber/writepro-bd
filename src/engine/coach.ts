@@ -73,7 +73,7 @@ const TAG_TO_LESSON: Record<string, { area: string; lesson: string; detail: Bi }
   conjunction: { area: 'Conjunctions', lesson: 'm2-l04', detail: { en: 'Do not pair "although" with "but". One contrast word per clause pair.', bn: '"although" ও "but" একসঙ্গে ব্যবহার করবেন না।' } },
   runon: { area: 'Run-on sentences', lesson: 'm1-l17', detail: { en: 'Join complete sentences correctly: full stop, semicolon, or a conjunction.', bn: 'দুটি পূর্ণ বাক্য full stop, semicolon বা conjunction দিয়ে যুক্ত করুন।' } },
   punctuation: { area: 'Punctuation', lesson: 'm2-l11', detail: { en: 'Commas after introductory words, spacing, and end punctuation.', bn: 'Transition word-এর পরে comma, সঠিক spacing ও বাক্যশেষে দাঁড়ি।' } },
-  capital: { area: 'Capitalisation', lesson: 'm2-l11', detail: { en: 'Capitalise "I" and the first word of each sentence.', bn: '"I" এবং প্রতিটি বাক্যের প্রথম শব্দ বড় হাতের অক্ষরে লিখুন।' } },
+  capital: { area: 'Capitalisation', lesson: 'm1-l23', detail: { en: 'Capitalise "I" and the first word of each sentence.', bn: '"I" এবং প্রতিটি বাক্যের প্রথম শব্দ বড় হাতের অক্ষরে লিখুন।' } },
   comparative: { area: 'Comparatives', lesson: 'm2-l07', detail: { en: 'Use either "-er" or "more", never both.', bn: '"-er" অথবা "more" — যেকোনো একটি ব্যবহার করুন।' } },
   modal: { area: 'Modal verbs', lesson: 'm2-l10', detail: { en: 'Modal + base verb: "can do", "should improve".', bn: 'Modal-এর পরে verb-এর মূল রূপ বসে।' } },
   spelling: { area: 'Spelling', lesson: 'm2-l12', detail: { en: 'Keep a personal list of words you misspell and review it weekly.', bn: 'ভুল বানানের একটি ব্যক্তিগত তালিকা রাখুন এবং সাপ্তাহিক রিভিউ করুন।' } },

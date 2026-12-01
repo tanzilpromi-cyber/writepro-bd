@@ -13,11 +13,11 @@ import { WordCard } from './Vocab'
 import { lessonById } from '../data'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
 import { BLOCKS, canAdvance, colKey, grammarContent, recordItem, sessionPlan, transformContent, vocabContent, type SessionPlan } from '../engine/adaptive'
-import { aiErrorMessage, aiEvaluate, aiJson, ruleEvaluate, type CoachResult } from '../engine/coach'
+import { aiErrorMessage, aiEvaluate, aiJson, lessonForTag, ruleEvaluate, type CoachResult } from '../engine/coach'
 import { analyse } from '../engine/rules'
 import { reviewCard, vocabKey } from '../engine/learning'
 import { recordWritingErrors, recordWritingSuccess, TAG_LESSON } from '../engine/mastery'
-import { TOTAL_DAYS } from '../engine/curriculum'
+import { TOTAL_DAYS, buildCurriculum } from '../engine/curriculum'
 import type { BlockId, BlockRecord, Question, SessionRecord, TranslationItem, UserState } from '../types'
 
 const TRANSITIONS = ['however', 'moreover', 'therefore', 'consequently', 'in addition', 'for example', 'for instance', 'as a result', 'on the other hand', 'in contrast', 'although', 'because', 'yet', 'but', 'so', 'then', 'finally', 'instead', 'while', 'whereas', 'since', 'thus', 'also', 'indeed', 'unless', 'if']
@@ -62,6 +62,35 @@ function useSession() {
 
 // ───────────── Blocks ─────────────
 
+/** Review-day teaching step (M2): the rule behind each of the learner's most frequent recent mistakes. */
+function ErrorReview() {
+  const { state } = useSession()
+  const since = new Date(); since.setDate(since.getDate() - 14)
+  const counts: Record<string, number> = {}
+  for (const m of state.mistakeLog) if (m.date >= since.toISOString().slice(0, 10) && m.tag !== 'other') counts[m.tag] = (counts[m.tag] ?? 0) + 1
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([t, n]) => ({ t, n, l: lessonForTag(t) })).filter(x => x.l).slice(0, 3)
+  return (
+    <Section title={<span className="flex flex-wrap items-center gap-2"><Pill tone="navy">Error review</Pill>The rules behind your recent mistakes</span>}>
+      {top.length ? <ul className="grid gap-3 text-sm">{top.map(x => <li key={x.t} className="rounded-md border border-line p-3"><p className="font-medium">{x.l!.area} <span className="text-muted">({x.n}× in 14 days)</span></p><p className="mt-1">{x.l!.detail.en}</p><BnNote text={x.l!.detail.bn} /><a className="mt-1 inline-block text-navy hover:underline" href={href('lesson', x.l!.lesson)}>Revise the lesson</a></li>)}</ul>
+        : <p className="text-sm text-muted">No recurring mistakes in the last 14 days. The items below are spaced reviews of earlier questions.</p>}
+    </Section>
+  )
+}
+
+/** Consolidation-day teaching step (M2): the key rule from each lesson taught this month. */
+function MonthRecap({ month }: { month: number }) {
+  const { state } = useSession()
+  const plan = buildCurriculum(state.program?.track ?? 'Mixed')
+  const ids = [...new Set(plan.slice((month - 1) * 30, Math.min(TOTAL_DAYS, month * 30)).flatMap(d => (d.focus && 'lesson' in d.focus ? [d.focus.lesson] : [])))]
+  const units = [...new Set(plan.slice((month - 1) * 30, Math.min(TOTAL_DAYS, month * 30)).flatMap(d => (d.focus && 'unit' in d.focus ? [d.focus.unit.title] : [])))]
+  return (
+    <Section title={<span className="flex flex-wrap items-center gap-2"><Pill tone="navy">Month {month} recap</Pill>Key rules from this month</span>}>
+      <ul className="grid gap-2 text-sm">{ids.map(id => { const l = lessonById(id); return l && <li key={id}><a className="font-medium text-navy hover:underline" href={href('lesson', id)}>{l.title}</a>: {l.objectives[0]}</li> })}</ul>
+      {units.length > 0 && <p className="mt-2 text-xs text-muted">Practice units this month: {units.join(' · ')}</p>}
+    </Section>
+  )
+}
+
 function GrammarBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   const { state, patch, block } = useSession()
   const c = useMemo(() => grammarContent(state, sp), [sp.plan.day]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,7 +134,19 @@ function GrammarBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
           )}
         </Section>
       )}
-      {lesson && !c.teach && <p className="text-sm text-muted">Apply day: test yourself on <b className="text-ink">{lesson.title}</b>. Missed items return in later sessions for spaced review.</p>}
+      {lesson && !c.teach && sp.plan.focus && 'lesson' in sp.plan.focus && (
+        <Section title={<span className="flex flex-wrap items-center gap-2"><Pill tone="navy">{(sp.plan.focusDay ?? 1) >= 2 ? 'Technique recap' : 'Recap'}</Pill>{lesson.title}</span>}>
+          {(sp.plan.focusDay ?? 1) >= 2
+            ? <div className="grid gap-3 text-[0.98rem]"><BiText bi={lesson.explain[lesson.explain.length - 1]} /></div>
+            : <div className="grid gap-3 text-sm">
+                {(() => { const e = lesson.examples[lesson.examples.length - 1]; return e && <div className="rounded-md border border-line p-3"><p className="eyebrow mb-1">Worked example</p>{e.wrong && <p className="text-bad line-through decoration-bad/40">{e.wrong}</p>}<p className="font-display text-[1rem]">{e.right}</p><p className="mt-1 text-muted">{e.why.en}</p><BnNote text={e.why.bn} /></div> })()}
+                {(() => { const m = lesson.mistakes[0]; return m && <div className="rounded-md border border-line p-3"><p className="eyebrow mb-1">Common mistake</p>{m.wrong && <p className="text-bad line-through decoration-bad/40">{m.wrong}</p>}<p className="font-display text-[1rem]">{m.right}</p><p className="mt-1 text-muted">{m.why.en}</p><BnNote text={m.why.bn} /></div> })()}
+              </div>}
+          <p className="mt-3 text-xs text-muted">Now test yourself. Missed items return in later sessions for spaced review.</p>
+        </Section>
+      )}
+      {sp.plan.type === 'review' && <ErrorReview />}
+      {sp.plan.type === 'consolidate' && <MonthRecap month={sp.plan.month} />}
       {c.reviewCount > 0 && <p className="text-xs text-muted">{c.reviewCount} item(s) you missed earlier are included for spaced review.</p>}
       {c.questions.map((q, i) => <QuestionCard key={q.id} q={q} index={i} compact onResult={ok => onResult(q, ok)} />)}
     </div>

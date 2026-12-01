@@ -8,7 +8,8 @@ import { COLLOCATIONS } from '../src/data/program'
 import { DRILLS } from '../src/data/drills'
 import { EXAM_RUBRICS } from '../src/data/examRubrics'
 import { analyse } from '../src/engine/rules'
-import { buildCurriculum, MONTH_FOCI, TOTAL_DAYS, type DayPlan } from '../src/engine/curriculum'
+import { buildCurriculum, PHASES, phaseCapacity, phaseFoci, TOTAL_DAYS, type DayPlan } from '../src/engine/curriculum'
+import { UNIT_CARDS } from '../src/data/unitCards'
 import { TAG_LESSON } from '../src/engine/mastery'
 import { applicationItems } from '../src/engine/adaptive'
 
@@ -72,7 +73,6 @@ test('the plan has 365 days for every track, and every focus exists', () => {
     assert.equal(days.length, TOTAL_DAYS, t)
     for (const d of days) if (d.focus && 'lesson' in d.focus) assert.ok(lessonById(d.focus.lesson), `${t} day ${d.day}: unknown lesson ${d.focus.lesson}`)
   }
-  for (const [m, foci] of Object.entries(MONTH_FOCI)) assert.equal(foci.length, 12, `month ${m}`)
 })
 
 test('every learn day teaches something (a lesson or a unit teaching card)', () => {
@@ -90,6 +90,7 @@ test('foundations are taught before the skills that depend on them', () => {
     ['m1-l12', 'm2-l09'], ['m1-l07', 'm2-l09'], ['m1-l05', 'm1-l12'], ['m1-l05', 'm1-l22'], ['m1-l09', 'm1-l10'],
     ['m1-l12', 'm1-l18'], ['m3-l01', 'm3-l02'], ['m6-l03', 'm6-l04'], ['m4-l01', 'm4-l02'], ['m4-l01', 'm5-l06'],
     ['m5-l03', 'm5-l06'], ['m5-l06', 'm5-l09'], ['m6-l01', 'm6-l06'], ['m10-l02', 'm10-l07'], ['m10-l04', 'm10-l06'], ['m8-l05', 'm10-l08'],
+    ['m1-l23', 'm2-l11'], ['m2-l14', 'm2-l05'], ['m2-l02', 'm2-l15'], ['m2-l15', 'm2-l05'], ['m1-l05', 'm1-l24'], ['m1-l12', 'm1-l25'], ['m1-l24', 'm1-l26'], ['m6-l01', 'm10-l13'], ['m10-l16', 'm10-l04'], ['m10-l15', 'm10-l05'],
   ]
   const first = (days: readonly DayPlan[], id: string) => days.find(d => d.type === 'learn' && d.focus && 'lesson' in d.focus && d.focus.lesson === id)?.day
   const problems: string[] = []
@@ -101,11 +102,13 @@ test('foundations are taught before the skills that depend on them', () => {
   assert.deepEqual(problems, [])
 })
 
-test('every core lesson (Modules 1–8, 10) appears in the plan', () => {
-  const [, days] = plans[0]
-  const taught = new Set(days.flatMap(d => (d.focus && 'lesson' in d.focus ? [d.focus.lesson] : [])))
-  const missing = ALL_LESSONS.filter(l => l.moduleId !== 'm9' && l.id !== 'm10-l12' && !taught.has(l.id)).map(l => l.id)
-  assert.deepEqual(missing, [])
+test('every core lesson appears in every track; the BCS track covers all of Modules 1–8 and 10', () => {
+  const shared = new Set(PHASES.filter(p => p.key !== 'exam').flatMap(p => phaseFoci(p.key, 'BCS').flatMap(f => ('lesson' in f ? [f.lesson] : []))))
+  for (const [t, days] of plans) {
+    const taught = new Set(days.flatMap(d => (d.focus && 'lesson' in d.focus ? [d.focus.lesson] : [])))
+    assert.deepEqual([...shared].filter(id => !taught.has(id)), [], t)
+    if (t === 'BCS') assert.deepEqual(ALL_LESSONS.filter(l => l.moduleId !== 'm9' && l.id !== 'm10-l12' && !taught.has(l.id)).map(l => l.id), [])
+  }
 })
 
 test('daily writing tasks do not repeat within a year (learn and apply days)', () => {
@@ -151,4 +154,74 @@ test('no content promises a guaranteed outcome', () => {
 test('every vocabulary word yields a four-option application exercise', () => {
   const bad = applicationItems(VOCAB, COLLOCATIONS).filter(q => q.kind === 'mcq' && (q.options.length < 4 || new Set(q.options).size < 4)).map(q => q.prompt.slice(0, 70))
   assert.deepEqual(bad, [])
+})
+
+// ── M2: eight-phase architecture ──
+test('the phases follow the specification\'s day ranges, and monthly exams fall every 30 days', () => {
+  assert.deepEqual(PHASES.map(p => [p.n, p.days]), [[1, [1, 60]], [2, [61, 120]], [4, [121, 165]], [5, [166, 205]], [6, [206, 270]], [7, [271, 335]], [8, [336, 365]]])
+  for (const [t, days] of plans) {
+    assert.deepEqual(days.filter(d => d.type === 'exam').map(d => d.day), [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 365], t)
+    for (const d of days) assert.ok(d.day >= d.phase.days[0] && d.day <= d.phase.days[1], `${t} day ${d.day} in wrong phase`)
+  }
+})
+
+test('every phase\'s learning days are filled exactly by its planned foci (no padding, nothing cut)', () => {
+  for (const t of ['BCS', 'Bank', 'IBA', 'Mixed'] as const) for (const c of phaseCapacity(t)) {
+    assert.equal(c.needed, c.capacity, `${t} ${c.key}: needs ${c.needed} days, has ${c.capacity}`)
+    assert.equal(c.fillers, 0, `${t} ${c.key}: ${c.fillers} filler days`)
+  }
+})
+
+test('every day has all five parts: objective, teaching, guided practice, independent writing, assessment', () => {
+  for (const [t, days] of plans) for (const d of days) {
+    for (const k of ['objective', 'teaching', 'guided', 'independent', 'assessment'] as const) assert.ok(d.parts[k] && d.parts[k].length > 15, `${t} day ${d.day}: ${k} missing`)
+    if (d.focus && 'lesson' in d.focus) { const l = lessonById(d.focus.lesson)!; assert.ok(l.guided.length >= 2 && l.test.length >= 2 && l.examples.length && l.mistakes.length, `${t} day ${d.day}: lesson ${l.id} cannot supply its parts`) }
+    if (d.focus && 'unit' in d.focus) assert.ok(d.focus.unit.card, `${t} day ${d.day}: unit without a teaching card`)
+  }
+})
+
+test('no focus is repeated within a track, apart from timed-practice days (at most 5)', () => {
+  for (const t of ['BCS', 'Bank', 'IBA', 'Mixed'] as const) {
+    const keys = PHASES.flatMap(p => phaseFoci(p.key, t).map(f => ('lesson' in f ? f.lesson : f.unit.title)))
+    const practice = keys.filter(k => k === 'Timed Practice and Error Review').length
+    const rest = keys.filter(k => k !== 'Timed Practice and Error Review')
+    assert.ok(practice <= 5, `${t}: ${practice} timed-practice days`)
+    assert.deepEqual(rest.filter((k, i) => rest.indexOf(k) !== i), [], t)
+  }
+})
+
+test('the specification\'s topics for phases 1, 2 and 5 are each taught in that phase', () => {
+  const inPhase = (key: string) => new Set(phaseFoci(key as never, 'BCS').flatMap(f => ('lesson' in f ? [f.lesson] : [])))
+  const REQUIRED: Record<string, string[]> = {
+    // parts of speech, S-V-O, agreement, tenses, articles, determiners, prepositions, pronouns, adjectives/adverbs,
+    // plurals, countable/uncountable, modals, conjunctions, punctuation, capitals, word order, Bangladeshi errors
+    foundations: ['m1-l19', 'm1-l01', 'm1-l07', 'm2-l01', 'm2-l02', 'm2-l15', 'm2-l03', 'm2-l06', 'm2-l16', 'm2-l14', 'm2-l05', 'm2-l10', 'm2-l04', 'm2-l11', 'm1-l23', 'm2-l12', 'm1-l03', 'm1-l04'],
+    // clauses, complex, relative, noun, adverbial, conditionals, voice, speech, gerunds, participles, appositives,
+    // parallelism, combining, transformation, paraphrase, concision, variety
+    sentence: ['m1-l02', 'm1-l05', 'm1-l06', 'm1-l12', 'm1-l22', 'm1-l24', 'm1-l11', 'm1-l09', 'm1-l10', 'm2-l08', 'm1-l13', 'm1-l25', 'm1-l14', 'm1-l26', 'm1-l18', 'm6-l03', 'm6-l05', 'm1-l15'],
+    // main idea, inference, purpose and tone, fact vs opinion, argument identification, evidence, assumptions, weak arguments, summary
+    reading: ['m6-l01', 'm10-l13', 'm10-l14', 'm10-l15', 'm10-l16', 'm10-l05', 'm10-l04', 'm10-l06', 'm6-l02', 'm6-l06'],
+    paragraph: ['m4-l01', 'm4-l02', 'm4-l07', 'm4-l08', 'm4-l05', 'm4-l06', 'm4-l04', 'm4-l09', 'm4-l03'],
+  }
+  for (const [k, ids] of Object.entries(REQUIRED)) { const got = inPhase(k); assert.deepEqual(ids.filter(id => !got.has(id)), [], k) }
+})
+
+test('writing develops within phases: paragraph length grows, and composition uses the full writing process', () => {
+  const [, days] = plans[0]
+  const para = days.filter(d => d.phase.key === 'paragraph' && d.writing.kind === 'Paragraph')
+  assert.ok(para[0].writing.minWords <= 90 && para[para.length - 1].writing.minWords >= 160, `paragraph targets ${para[0].writing.minWords} → ${para[para.length - 1].writing.minWords}`)
+  const steps = days.filter(d => d.phase.key === 'composition' && /Step \d of 6/.test(d.writing.prompt)).map(d => d.writing.prompt)
+  for (const s of ['Brainstorm', 'Draft the introduction', 'Evaluate your draft', 'Proofread and submit']) assert.ok(steps.some(p => p.includes(s)), `missing process step: ${s}`)
+  const reading = days.filter(d => d.phase.key === 'reading' && (d.type === 'learn' || d.type === 'apply'))
+  assert.ok(reading.every(d => d.writing.kind === 'Précis' || d.writing.kind === 'Evaluation'), 'reading phase writing must be summaries or critical responses')
+  const p1 = days.filter(d => d.phase.key === 'foundations' && (d.type === 'learn' || d.type === 'apply'))
+  assert.ok(p1[0].writing.prompt.includes('at least five words') && p1[p1.length - 1].writing.kind === 'Paragraph', 'phase 1 must progress from five-word sentences to paragraphs')
+})
+
+test('every teaching card has a correct strong example', () => {
+  for (const [title, c] of Object.entries(UNIT_CARDS)) {
+    assert.ok(c.en.split(/\s+/).length >= 40 && c.bn.length >= 40 && c.why.en && c.why.bn, `${title}: card incomplete`)
+    const errs = ruleErrors(c.strong).filter(e => e.tag !== 'runon')
+    assert.deepEqual(errs.map(e => `${e.tag}: ${e.original}`), [], title)
+  }
 })

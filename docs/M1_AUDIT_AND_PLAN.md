@@ -96,7 +96,7 @@ The milestone numbers follow your list. The P0 fixes are pulled into a short **M
 
 *Acceptance:* no score shown to a learner without AI is derived from length, word counts or vocabulary lists (tested by checking that every score field traces to items or AI); saved states from the current version load without loss (fixture tests); all existing suites pass.
 
-### M2 — Curriculum architecture and content mapping (1–2 sessions)
+### M2 — Curriculum architecture and content mapping (**done** — see `docs/M2_COMPLETION_REPORT.md`)
 Re-map the 365 days to the 8 phases and their day ranges, with monthly exams kept every 30 days. Add a per-day record type (objective, teaching, guided, independent, assessment) and a test that every day has all five. Add a teaching step for apply days. Plan all new content against days; write the Phase 1–2 gap lessons.
 *Acceptance:* coverage matrix (spec topic → lesson → days); every day passes the five-part test; prerequisite tests extended.
 

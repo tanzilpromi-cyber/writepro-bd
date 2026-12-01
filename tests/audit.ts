@@ -5,7 +5,7 @@ import { COLLOCATIONS } from '../src/data/program'
 import { TRANSLATIONS, LAB_ITEMS } from '../src/data/practice'
 import { PASSAGES, ARGUMENTS } from '../src/data/reading'
 import { analyse } from '../src/engine/rules'
-import { buildCurriculum, MONTH_FOCI } from '../src/engine/curriculum'
+import { buildCurriculum, PHASES, phaseFoci } from '../src/engine/curriculum'
 import type { Question } from '../src/types'
 
 const errs = (t: string) => analyse(t).issues.filter(i => i.severity === 'error' && i.tag !== 'capital')
@@ -44,7 +44,9 @@ for (const t of TRANSLATIONS) { const x = errs(t.right[0]); if (x.length) out.pu
 for (const l of LAB_ITEMS) { const x = errs(l.model); if (x.length) out.push(`LAB-FLAG ${l.id}: ${x.map(i => i.original)}`) }
 for (const p of PASSAGES) { const x = errs(p.text); if (x.length) out.push(`PASSAGE-FLAG ${p.id}: ${x.map(i => i.tag + ':' + i.original)}`) }
 // 5. Units without teaching content
-let units = 0; for (const [m, fs] of Object.entries(MONTH_FOCI)) for (const f of fs) if ('unit' in f) { units++; if (!f.unit.card) out.push(`UNIT-NO-TEACH M${m}: ${f.unit.title}`) }
+const unitTitles = new Set<string>()
+for (const t of ['BCS', 'Bank', 'IBA', 'Mixed'] as const) for (const p of PHASES) for (const f of phaseFoci(p.key, t)) if ('unit' in f) { unitTitles.add(f.unit.title); if (!f.unit.card) out.push(`UNIT-NO-TEACH P${p.n} ${t}: ${f.unit.title}`) }
+const units = unitTitles.size
 const cur = buildCurriculum('BCS'); const learn = cur.filter(d => d.type === 'learn')
 const unitLearnDays = learn.filter(d => d.focus && 'unit' in d.focus && !d.focus.unit.card).length
 const examUnits = (['BCS', 'Bank', 'IBA'] as const).flatMap(t => buildCurriculum(t)).filter(d => d.focus && 'unit' in d.focus && !d.focus.unit.card).map(d => 'unit' in d.focus! ? d.focus.unit.title : '')

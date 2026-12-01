@@ -8,8 +8,9 @@ import { FeedbackReport } from '../components/FeedbackReport'
 import { LineChart } from '../components/Charts'
 import { useAiAvailable } from '../components/AiAssist'
 import { LEVELS } from '../data/assessment'
-import { PHASES, TOTAL_DAYS, buildCurriculum, lastDayOfMonth, monthOfDay } from '../engine/curriculum'
+import { PHASES, TOTAL_DAYS, VOCABULARY_PHASE, buildCurriculum, lastDayOfMonth, monthOfDay, phaseOfMonth } from '../engine/curriculum'
 import { canAdvance, demonstratedLevel, profile, recommendedStartMonth, specializationUnlocked } from '../engine/adaptive'
+import { CURRICULUM_VERSION } from '../engine/versioning'
 import { applySelfMarkToMonthly, baselineComplexity, buildMonthlyExam, examPassage, scoreMonthly } from '../engine/monthly'
 import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { aiErrorMessage, aiEvaluate, ruleEvaluate, type CoachResult } from '../engine/coach'
@@ -46,17 +47,17 @@ function Setup() {
         <p className="mt-2 text-xs text-muted">Specialization begins only after the common writing foundation (Month 11), unless a monthly exam demonstrates Level 5 earlier.</p>
       </Section>
       <Section className="mt-4" title="2. Starting point">
-        <p className="text-sm">Your demonstrated level is <b>Level {lvl.level} ({LEVELS[lvl.level - 1].name})</b>, from your {lvl.source}. Recommended start: <b>Month {rec}</b> ({PHASES.find(p => rec >= p.months[0] && rec <= p.months[1])!.title}).</p>
+        <p className="text-sm">Your demonstrated level is <b>Level {lvl.level} ({LEVELS[lvl.level - 1].name})</b>, from your {lvl.source}. Recommended start: <b>Month {rec}</b> ({phaseOfMonth(rec).title}).</p>
         <label className="mt-3 grid gap-1 text-sm" htmlFor="start-month"><span className="font-medium">Start at</span>
           <select id="start-month" className="input w-auto" value={start} onChange={e => setStart(Number(e.target.value))}>
-            {[1, 3, 5, 7, 9].filter(m => m <= rec).map(m => <option key={m} value={m}>Month {m}: {PHASES.find(p => m === p.months[0])!.title}{m === rec ? ' (recommended)' : ''}</option>)}
+            {[1, 3, 5, 7, 9].filter(m => m <= rec).map(m => <option key={m} value={m}>Month {m} (day {(m - 1) * 30 + 1}): {phaseOfMonth(m).title}{m === rec ? ' (recommended)' : ''}</option>)}
           </select></label>
         <p className="mt-2 text-xs text-muted">You cannot start above your demonstrated level: foundations you have not shown cannot be skipped. Retake the baseline later if you have improved.</p>
       </Section>
       <Section className="mt-4" title="3. Honest expectations">
         <p className="text-sm">{HONEST}</p>
       </Section>
-      <button className="btn-primary mt-5 px-6 py-3" onClick={() => update(s => { s.program = { startedAt: new Date().toISOString(), startMonth: start, track, day: (start - 1) * 30 + 1, sessions: {}, monthly: [], weekly: [] } })}>
+      <button className="btn-primary mt-5 px-6 py-3" onClick={() => update(s => { s.program = { contentVersion: CURRICULUM_VERSION, startedAt: new Date().toISOString(), startMonth: start, track, day: (start - 1) * 30 + 1, sessions: {}, monthly: [], weekly: [] } })}>
         <Icon name="play" size={16} />Begin Day {(start - 1) * 30 + 1}
       </button>
     </div>
@@ -91,7 +92,7 @@ function Overview() {
               </button></li>)
           })}
         </ol>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">{PHASES.map(ph => <span key={ph.title}>M{ph.months[0]}–{ph.months[1]}: {ph.title}</span>)}</div>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">{PHASES.map(ph => <span key={ph.title}>Phase {ph.n} · days {ph.days[0]}–{ph.days[1]}: {ph.title}</span>)}<span>Phase {VOCABULARY_PHASE.n} · {VOCABULARY_PHASE.title}: {VOCABULARY_PHASE.note.toLowerCase()}</span></div>
       </Section>
 
       <Section title={`Month ${viewMonth}: ${cur[mStart - 1].phase.title}`} right={p.monthly.find(r => r.month === viewMonth) && <a className="text-sm font-medium text-navy hover:underline" href={href('report', String(viewMonth))}>Monthly report</a>}>

@@ -37,7 +37,7 @@ export function canAdvance(s: UserState) {
 
 // ───────────── Learner profile ─────────────
 
-const TAG_LABEL: Record<string, string> = { svo: 'Word order (subject–verb–object)', reading: 'Reading comprehension', clause: 'Clauses and sentence types', fragment: 'Sentence fragments', voice: 'Active and passive voice', speech: 'Reported speech', conditional: 'Conditionals', relative: 'Relative clauses', participle: 'Participial phrases', parallel: 'Parallel structure', transform: 'Sentence transformation', gerund: 'Gerunds and infinitives', pronoun: 'Pronouns', translation: 'Translation', paraphrase: 'Paraphrasing', idiom: 'Idioms', paragraph: 'Paragraph structure', essay: 'Essay structure', precis: 'Précis', formal: 'Formal writing', advanced: 'Advanced patterns', grammar: 'Grammar', cliche: 'Clichés', partsofspeech: 'Parts of speech / word form', question: 'Questions and negatives', thereis: 'There is / there are', nounclause: 'Noun clauses', hedge: 'Hedging', trend: 'Describing trends and data', proofread: 'Proofreading', inflated: 'Inflated vocabulary' }
+const TAG_LABEL: Record<string, string> = { svo: 'Word order (subject–verb–object)', reading: 'Reading comprehension', clause: 'Clauses and sentence types', fragment: 'Sentence fragments', voice: 'Active and passive voice', speech: 'Reported speech', conditional: 'Conditionals', relative: 'Relative clauses', participle: 'Participial phrases', parallel: 'Parallel structure', transform: 'Sentence transformation', gerund: 'Gerunds and infinitives', pronoun: 'Pronouns', translation: 'Translation', paraphrase: 'Paraphrasing', idiom: 'Idioms', paragraph: 'Paragraph structure', essay: 'Essay structure', precis: 'Précis', formal: 'Formal writing', advanced: 'Advanced patterns', grammar: 'Grammar', cliche: 'Clichés', partsofspeech: 'Parts of speech / word form', question: 'Questions and negatives', thereis: 'There is / there are', nounclause: 'Noun clauses', hedge: 'Hedging', trend: 'Describing trends and data', proofread: 'Proofreading', inflated: 'Inflated vocabulary', plural: 'Singular and plural nouns', determiner: 'Determiners and quantifiers', adjadv: 'Adjectives and adverbs', adverbial: 'Adverbial clauses', appositive: 'Appositives', combining: 'Sentence combining', inference: 'Inference', tone: 'Purpose and tone', factopinion: 'Fact and opinion', argument: 'Argument structure' }
 
 export interface Profile {
   grammar: number | null
@@ -180,6 +180,15 @@ export function grammarContent(s: UserState, sp: SessionPlan): GrammarContent {
     const m = mastery(s, lessonId)
     if (plan.type === 'learn' && m.status === 'mastered') { teach = false; adapt = 'skip-teach'; qs.push(...l.test) }
     else if (plan.type === 'apply' && m.evidence >= 3 && (m.score ?? 100) < 50) { teach = true; adapt = 'reteach'; qs.push(...l.guided, ...l.test) }
+    else if (plan.type === 'apply' && (plan.focusDay ?? 1) >= 2) {
+      // Extra timed-practice days (M2): fresh items on the lesson's skills, not the same test again.
+      const tags = [...new Set([...l.test, ...l.guided].map(q => q.tag).filter(Boolean))] as string[]
+      const own = new Set([...l.test, ...l.guided].map(q => q.id))
+      const cand = pool().filter(x => x.q.tag && tags.includes(x.q.tag) && !own.has(x.q.id))
+      const src = cand.length >= 3 ? cand : pool().filter(x => !own.has(x.q.id) && Math.abs(x.level - l.level) <= 1)
+      const used = new Set<string>()
+      while (qs.length < 4 && used.size < src.length) { const x = src[Math.floor(r() * src.length)]; if (!used.has(x.q.id)) { used.add(x.q.id); qs.push(x.q) } }
+    }
     else { teach = plan.type === 'learn'; qs.push(...(plan.type === 'learn' ? l.guided : l.test)) }
     if (adapt === 'skip-teach') { const hard = pool().filter(x => x.level === Math.min(6, l.level + 1) && x.q.tag && l.test.some(t => t.tag === x.q.tag)); for (let i = 0; i < 2 && hard.length; i++) qs.push(hard[Math.floor(r() * hard.length)].q) }
   } else {

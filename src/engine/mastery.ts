@@ -9,10 +9,10 @@ export const TAG_LESSON: Record<string, string> = {
   svo: 'm1-l01', clause: 'm1-l02', fragment: 'm1-l16', runon: 'm1-l17', sva: 'm1-l07', tense: 'm1-l08', voice: 'm1-l09', speech: 'm1-l10',
   conditional: 'm1-l11', relative: 'm1-l12', participle: 'm1-l13', parallel: 'm1-l14', variety: 'm1-l15', transform: 'm1-l18',
   verbform: 'm2-l01', article: 'm2-l02', preposition: 'm2-l03', conjunction: 'm2-l04', countable: 'm2-l05', pronoun: 'm2-l06',
-  comparative: 'm2-l07', gerund: 'm2-l08', modal: 'm2-l10', punctuation: 'm2-l11', capital: 'm2-l11', spelling: 'm2-l12', advanced: 'm2-l13',
+  comparative: 'm2-l07', gerund: 'm2-l08', modal: 'm2-l10', punctuation: 'm2-l11', capital: 'm1-l23', spelling: 'm2-l12', advanced: 'm2-l13',
   'word-choice': 'm3-l01', formality: 'm3-l03', redundancy: 'm6-l05', paraphrase: 'm6-l03', translation: 'm7-l01', idiom: 'm7-l03',
   transitions: 'm4-l09', development: 'm5-l07', organization: 'm5-l04', paragraph: 'm4-l01', essay: 'm5-l03', precis: 'm6-l01', formal: 'm8-l01',
-  partsofspeech: 'm1-l19', question: 'm1-l20', thereis: 'm1-l21', nounclause: 'm1-l22', hedge: 'm10-l02', trend: 'm10-l03', proofread: 'm10-l10', inflated: 'm3-l01',
+  partsofspeech: 'm1-l19', question: 'm1-l20', thereis: 'm1-l21', nounclause: 'm1-l22', hedge: 'm10-l02', trend: 'm10-l03', proofread: 'm10-l10', inflated: 'm3-l01', plural: 'm2-l14', determiner: 'm2-l15', adjadv: 'm2-l16', adverbial: 'm1-l24', appositive: 'm1-l25', combining: 'm1-l26', inference: 'm10-l13', tone: 'm10-l14', factopinion: 'm10-l15', argument: 'm10-l16',
 }
 
 let qIndex: Map<string, string> | null = null

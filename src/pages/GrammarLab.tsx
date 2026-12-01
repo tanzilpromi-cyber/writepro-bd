@@ -15,7 +15,7 @@ const TAG_NAMES: Record<string, string> = {
   conditional: 'Conditionals', relative: 'Relative clauses', participle: 'Participial phrases', parallel: 'Parallel structure', transform: 'Transformation',
   comparative: 'Comparatives', modal: 'Modals', gerund: 'Gerunds & infinitives', pronoun: 'Pronouns', speech: 'Reported speech', svo: 'Word order',
   clause: 'Clauses', redundancy: 'Redundancy', 'word-choice': 'Word choice', formality: 'Formal tone', spelling: 'Spelling', capital: 'Capitalisation',
-  partsofspeech: 'Parts of speech', question: 'Questions & negatives', thereis: 'There is / there are', nounclause: 'Noun clauses',
+  partsofspeech: 'Parts of speech', question: 'Questions & negatives', plural: 'Singular & plural', determiner: 'Determiners', adjadv: 'Adjectives & adverbs', adverbial: 'Adverbial clauses', appositive: 'Appositives', combining: 'Sentence combining', thereis: 'There is / there are', nounclause: 'Noun clauses',
 }
 
 function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }

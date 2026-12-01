@@ -2,6 +2,8 @@
 // Before this, 54 "learn" days named a unit title but taught nothing. Each card now teaches
 // the skill in plain English with a Bangla explanation, a weak → strong example and WHY the
 // strong version works, so the learner is taught before being asked to write.
+import { UNIT_CARDS_2 } from './unitCards2'
+
 export interface UnitCard {
   en: string
   bn: string
@@ -13,6 +15,7 @@ export interface UnitCard {
 const C = (en: string, bn: string, weak: string, strong: string, whyEn: string, whyBn: string): UnitCard => ({ en, bn, weak, strong, why: { en: whyEn, bn: whyBn } })
 
 export const UNIT_CARDS: Record<string, UnitCard> = {
+  ...UNIT_CARDS_2,
   // ── Month 5: paragraph types ──
   'Descriptive Paragraphs': C(
     'A descriptive paragraph helps the reader see a place, object or institution. Choose one dominant impression (crowded, neglected, efficient) and state it in the topic sentence. Then give concrete details in a clear order — from outside to inside, near to far, or general to specific. Prefer precise nouns and verbs to strings of adjectives.',
@@ -237,7 +240,7 @@ export const UNIT_CARDS: Record<string, UnitCard> = {
     'The strong version makes a specific claim, notes a limitation and identifies who benefits less — that is analysis.',
     'শক্তিশালী সংস্করণে নির্দিষ্ট দাবি, সীমাবদ্ধতা এবং কারা কম উপকৃত তা চিহ্নিত — এটিই বিশ্লেষণ।'),
   'Bank: Reports Under Time': C(
-    'In bank exams, short reports must be complete within about 20 minutes. Use a fixed skeleton: title, purpose, findings (numbered), conclusion, recommendations (numbered, each with an action). Spend 3 minutes planning, 14 writing and 3 checking figures and grammar.',
+    'In bank exams, short reports must be complete within about 20 minutes. Use a fixed skeleton: title, purpose, findings (numbered), conclusion, recommendations (numbered, each with an action). Spend 3 minutes planning, 14 writing and 3 checking figures and grammar. Findings state facts; conclusions say what they mean; recommendations say who should do what.',
     'ব্যাংক পরীক্ষায় সংক্ষিপ্ত প্রতিবেদন প্রায় ২০ মিনিটে শেষ করতে হয়। নির্দিষ্ট কাঠামো: শিরোনাম, উদ্দেশ্য, নম্বরযুক্ত ফলাফল, উপসংহার, নম্বরযুক্ত সুপারিশ। ৩ মিনিট পরিকল্পনা, ১৪ মিনিট লেখা, ৩ মিনিট যাচাই।',
     'A long paragraph with no headings that ends without recommendations.',
     'Purpose: To assess delays at the Mirpur branch. Findings: 1. Average waiting time rose to 40 minutes. 2. Two of five counters were unstaffed at peak hours. Recommendation: 1. Assign two officers to counters from 11 am to 2 pm.',
@@ -258,7 +261,7 @@ export const UNIT_CARDS: Record<string, UnitCard> = {
     'The strong letter explains the reason and next step and avoids a promise the bank cannot make.',
     'শক্তিশালী চিঠিতে কারণ ও পরবর্তী পদক্ষেপ আছে, এমন প্রতিশ্রুতি নেই যা ব্যাংক দিতে পারে না।'),
   'IBA: Concise Argument': C(
-    'IBA writing tasks reward clear, concise, well-organised English. Aim for a short introduction with a clear position, two developed reasons, and a one-sentence conclusion. Every sentence must move the argument forward; cut restatements and decorative phrases.',
+    'IBA writing tasks reward clear, concise, well-organised English. Aim for a short introduction with a clear position, two developed reasons, and a one-sentence conclusion. Every sentence must move the argument forward; cut restatements and decorative phrases. Before submitting, check that a reader could state your position after reading only your first sentence.',
     'আইবিএ লেখায় স্পষ্ট, সংক্ষিপ্ত ও সংগঠিত ইংরেজি মূল্য পায়। ছোট ভূমিকায় স্পষ্ট অবস্থান, দুটি বিস্তারিত কারণ এবং এক বাক্যের উপসংহার। প্রতিটি বাক্য যুক্তিকে এগিয়ে নেবে; পুনরাবৃত্তি ও অলংকার বাদ দিন।',
     'In today\'s modern world of globalisation, it is a matter of great debate whether or not...',
     'Universities should require internships, because work experience helps students connect theory to practice and makes them more employable.',

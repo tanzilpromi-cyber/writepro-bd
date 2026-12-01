@@ -5,7 +5,7 @@ import { VOCAB } from '../data/vocab'
 import { PASSAGES } from '../data/reading'
 import { mcq } from '../data/helpers'
 import { levelFromScores } from '../data/assessment'
-import { MONTH_FOCI, monthlyWritingTask, phaseOfMonth } from './curriculum'
+import { buildCurriculum, monthlyWritingTask, phaseOfMonth, TOTAL_DAYS } from './curriculum'
 import { analyse } from './rules'
 import type { CoachResult } from './coach'
 import { lessonForTag } from './coach'
@@ -23,8 +23,11 @@ export interface MonthlyExam { month: number; objective: Question[]; vocab: Ques
 export function buildMonthlyExam(s: UserState, month: number): MonthlyExam {
   const r = seeded(month)
   // Objective items from every lesson taught so far, weighted to this month.
-  const lessonsSoFar = Object.entries(MONTH_FOCI).filter(([m]) => Number(m) <= Math.min(10, month)).flatMap(([, fs]) => fs.flatMap(f => ('lesson' in f ? [f.lesson] : [])))
-  const thisMonth = (MONTH_FOCI[Math.min(10, month)] ?? []).flatMap(f => ('lesson' in f ? [f.lesson] : []))
+  // Lessons come from the learner's own plan, so items never test something not yet taught.
+  const plan = buildCurriculum(s.program?.track ?? 'Mixed')
+  const lessonsIn = (from: number, to: number) => [...new Set(plan.slice(from - 1, to).flatMap(d => (d.focus && 'lesson' in d.focus && lessonById(d.focus.lesson)?.test.length ? [d.focus.lesson] : [])))]
+  const lessonsSoFar = lessonsIn(1, Math.min(TOTAL_DAYS, month * 30))
+  const thisMonth = lessonsIn((month - 1) * 30 + 1, Math.min(TOTAL_DAYS, month * 30))
   const pick = (ids: string[], n: number, taken: Set<string>) => {
     const pool = ids.flatMap(id => lessonById(id)?.test ?? []).filter(q => !taken.has(q.id))
     const out: Question[] = []

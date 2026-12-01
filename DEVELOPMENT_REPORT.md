@@ -216,3 +216,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - progress export, import and a printable report.
 
   Tests: 36 unit/integrity tests, the content audit, and 6 browser suites.
+- **M2 — Curriculum architecture:** `docs/M2_COMPLETION_REPORT.md`. Summary:
+  - the eight phases are mapped by day range;
+  - a five-part record for every day;
+  - per-phase writing progressions;
+  - 11 new lessons and 27 new teaching cards;
+  - curriculum version 3 with catch-up for existing learners.
+
+  Tests: 43 unit/content tests and 7 browser suites.
