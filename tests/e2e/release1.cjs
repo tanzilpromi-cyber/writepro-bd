@@ -74,10 +74,10 @@ const log = (...a) => { out.push(a.join(' ')); console.log(...a) }
     // Translation trainer
     await page.goto(URL + '#translate'); await page.click('[role=tab]:has-text("Thinking trainer")'); await overflow('trainer')
     // Mock: start + submit (rule mode)
-    await page.goto(URL + '#mock-iba-1'); await page.click('text=Start the exam'); await page.waitForTimeout(200); await overflow('mock running')
+    await page.goto(URL + '#mock-iba-1'); await page.check('text=I have read the instructions'); await page.click('text=Start the exam'); await page.waitForTimeout(200); await overflow('mock running')
     await page.locator('main input[type=radio]').first().check()
     await page.click('nav[aria-label=Tasks] >> text=Part 2: Composition'); await page.fill('#mw-i2', 'I agree that internships matter more than grades for most jobs. Internships show how a graduate works with others and solves real problems. However, grades still show discipline. Therefore companies should consider both, and they should offer paid internships.')
-    await page.click('header ~ main button:has-text("Submit"), .sticky button:has-text("Submit")'); await page.waitForSelector('text=Previous attempts, text=About this paper, text=Result', { timeout: 20000 }).catch(() => {})
+    await page.click('header ~ main button:has-text("Submit"), .sticky button:has-text("Submit")'); await page.click('button:has-text("Submit now")'); await page.waitForSelector('text=Previous attempts, text=About this paper, text=Result', { timeout: 20000 }).catch(() => {})
     await page.waitForTimeout(500)
     log(`[${w}] mock result:`, (await page.locator('.font-display.text-4xl').first().innerText().catch(() => 'n/a')).replace(/\n/g, ' '))
     await overflow('mock review')

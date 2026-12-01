@@ -5,7 +5,9 @@ import { href } from '../router'
 import { Bar, BnNote, Empty, PageHeader, Pill, Section, gradeFix, uid, wordCount, ModelNote } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useAiAvailable } from '../components/AiAssist'
-import { MOCK_EXAMS, type ExamTask, type MockExam } from '../data/exams'
+import { EXAM_RULES, MOCK_EXAMS, type ExamTask, type MockExam } from '../data/exams'
+import { BENCHMARK_NOTE } from '../data/examBenchmarks'
+import { PLACEMENTS, measure, placementRange, type Placement } from '../engine/examCompare'
 import { aiErrorMessage, aiJson, ruleEvaluate } from '../engine/coach'
 import { markByRubric, type CriterionMark } from '../engine/examMarking'
 import { EXAM_RUBRICS } from '../data/examRubrics'
@@ -104,6 +106,8 @@ function Runner({ exam }: { exam: MockExam }) {
   const [marking, setMarking] = useState(false)
   const [err, setErr] = useState('')
   const [reviewId, setReviewId] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const [readRules, setReadRules] = useState(false)
   const review = reviewId ? state.mocks.find(m => m.id === reviewId) : undefined
   useEffect(() => { if (!active) return; const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h) }, [active])
   const left = active?.endsAt ? Math.max(0, Math.round((active.endsAt - now) / 1000)) : 0
@@ -115,9 +119,22 @@ function Runner({ exam }: { exam: MockExam }) {
   }
   function setAnswer(k: string, v: string) { update(s => { const a = s.mocks.find(m => m.id === active?.id); if (a) a.answers[k] = v }) }
 
+  /** Items not yet answered, so the learner can decide whether to submit. */
+  function unanswered(): number {
+    if (!active) return 0
+    let n = 0
+    for (const t of exam.tasks) {
+      if (t.kind === 'questions') n += t.questions.filter(q => !(active.answers[`${t.id}:${q.id}`] ?? '').trim()).length
+      else if (t.kind === 'short') n += t.items.filter((_, i) => !(active.answers[`${t.id}:${i}`] ?? '').trim()).length
+      else if (!(active.answers[t.id] ?? '').trim()) n++
+    }
+    return n
+  }
+  const totalItems = exam.tasks.reduce((a, t) => a + (t.kind === 'questions' ? t.questions.length : t.kind === 'short' ? t.items.length : 1), 0)
+
   async function submit() {
     if (!active) return
-    setMarking(true); setErr('')
+    setConfirming(false); setMarking(true); setErr('')
     const taskScores: Record<string, number> = {}, itemScores: Record<string, number> = {}, feedback: Record<string, string> = {}, criteria: Record<string, CriterionMark[]> = {}
     let usedAi = false, usedRule = false, answered = 0, correct = 0, words = 0
     for (const task of exam.tasks) {
@@ -151,6 +168,10 @@ function Runner({ exam }: { exam: MockExam }) {
     })
     if (!usedAi && ai.available) setErr('AI marking was not available for some tasks. Those tasks are not marked: compare them with the model answers and mark them yourself.')
     setMarking(false); setReviewId(active.id)
+  }
+
+  function place(attemptId: string, taskId: string, p: Placement) {
+    update(s => { const a = s.mocks.find(m => m.id === attemptId); if (a) (a.placement ??= {})[taskId] = p })
   }
 
   function selfMark(attemptId: string, key: string, taskId: string, val: number, task: ExamTask) {
@@ -194,11 +215,8 @@ function Runner({ exam }: { exam: MockExam }) {
                   <p className="mt-1 whitespace-pre-wrap"><span className="eyebrow">Your answer</span><br />{review.answers[k] || '(blank)'}</p>
                   <div className="mt-2"><span className="eyebrow">Model answer</span><ModelNote /><p className="whitespace-pre-wrap text-good">{it.model}</p></div>
                   <SelfMark value={m} max={it.marks} onChange={v => selfMark(review.id, k, task.id, v, task)} /></li>) })}</ol>}
-              {task.kind === 'write' && <div className="grid gap-3 md:grid-cols-2">
-                <div className="min-w-0"><div className="eyebrow mb-1">Your answer · {wordCount(review.answers[task.id] ?? '')} words</div><p className={`whitespace-pre-wrap rounded-md border border-line p-3 text-[0.95rem] ${task.bangla ? 'bn' : 'font-display'}`}>{review.answers[task.id] || '(blank)'}</p></div>
-                <div className="min-w-0"><div className="eyebrow mb-1">Model answer</div><ModelNote /><p className={`whitespace-pre-wrap rounded-md border border-good/30 bg-good/5 p-3 text-[0.95rem] ${task.bangla ? 'bn' : 'font-display'}`}>{task.model}</p></div>
-                {(review.taskScores?.[task.id] ?? -1) < 0 && <div className="md:col-span-2"><SelfMark value={-1} max={task.marks} onChange={v => selfMark(review.id, task.id, task.id, v, task)} /></div>}
-              </div>}
+              {task.kind === 'write' && <WriteReview task={task} answer={review.answers[task.id] ?? ''} marks={review.taskScores?.[task.id] ?? -1} placement={review.placement?.[task.id]}
+                onPlace={p => place(review.id, task.id, p)} onSelfMark={v => selfMark(review.id, task.id, task.id, v, task)} />}
             </Section>
           ))}
         </div>
@@ -221,8 +239,13 @@ function Runner({ exam }: { exam: MockExam }) {
             <li>Answers save automatically. Model answers appear only after you submit.</li>
             <li>{ai.available ? 'Writing tasks will be marked by Claude (AI). Grammar items are marked automatically.' : 'AI marking is not available here: grammar items are marked automatically; writing, comprehension and translation answers are not given estimated marks — you mark them yourself against the model answers, and they are labelled self-marked.'}</li>
           </ul>
+          <h3 className="mt-4 text-sm font-semibold">Exam-day instructions</h3>
+          <ol className="mt-1 list-decimal pl-5 text-sm">{EXAM_RULES[exam.pathway].map(r => <li key={r}>{r}</li>)}</ol>
+          <p className="mt-1 text-xs text-muted">Typical instructions for this exam. On the day, the instructions printed on your question paper and admit card take precedence.</p>
+          <p className="mt-3 text-sm text-muted">After you submit, each writing answer is shown beside a benchmark answer (a middle-band answer with its marks and the reasons) and the model answer.</p>
           <p className="mt-4 rounded-md bg-sunken p-3 text-xs text-muted"><b>About this paper:</b> {exam.basis}</p>
-          <button className="btn-primary mt-4" onClick={start}><Icon name="clock" size={16} />Start the exam</button>
+          <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[rgb(var(--navy))]" checked={readRules} onChange={e => setReadRules(e.target.checked)} />I have read the instructions.</label>
+          <button className="btn-primary mt-3" disabled={!readRules} onClick={start}><Icon name="clock" size={16} />Start the exam</button>
         </Section>
         {past.length > 0 && <Section className="mt-6" title="Previous attempts"><ul className="grid gap-2">{[...past].reverse().map(p => <li key={p.id}><button className="flex w-full justify-between rounded-md border border-line px-3 py-2 text-sm hover:bg-sunken" onClick={() => setReviewId(p.id)}><span>{new Date(p.at).toLocaleString()}</span><span className="tnum">{p.score}/{p.maxScore}</span></button></li>)}</ul></Section>}
       </div>
@@ -236,8 +259,15 @@ function Runner({ exam }: { exam: MockExam }) {
       <div className="sticky z-10 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 3.5rem)' }}>
         <span className="font-semibold">{exam.title}</span>
         <span className={`ml-auto rounded-md px-2.5 py-1 font-mono text-sm tnum ${left < 300 ? 'bg-bad/10 text-bad' : 'bg-sunken'}`} aria-live="polite">{Math.floor(left / 3600) ? `${Math.floor(left / 3600)}:` : ''}{String(Math.floor((left % 3600) / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}</span>
-        <button className="btn-primary py-1.5" disabled={marking} onClick={submit}>{marking ? 'Marking…' : 'Submit'}</button>
+        <button className="btn-primary py-1.5" disabled={marking} onClick={() => setConfirming(true)}>{marking ? 'Marking…' : 'Submit'}</button>
       </div>
+      {confirming && !marking && (
+        <div role="alertdialog" aria-label="Submit the paper?" className="mb-5 rounded-lg border border-warn/40 bg-warn/5 p-4 text-sm">
+          <p className="font-medium">Submit your paper now? You cannot change your answers afterwards.</p>
+          <p className="mt-1 text-muted">{unanswered() ? `${unanswered()} of ${totalItems} item(s) are unanswered and will score nothing.` : 'Every item has an answer.'} Time left: {Math.floor(left / 60)} minute(s).</p>
+          <div className="mt-3 flex flex-wrap gap-2"><button className="btn-primary" onClick={submit}>Submit now</button><button className="btn-ghost" onClick={() => setConfirming(false)}>Keep working</button></div>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
         <nav className="flex gap-2 overflow-x-auto lg:flex-col" aria-label="Tasks">
           {exam.tasks.map((t, i) => <button key={t.id} onClick={() => setTaskIdx(i)} className={`whitespace-nowrap rounded-md border px-3 py-2 text-left text-sm ${i === taskIdx ? 'border-navy bg-navy-soft font-semibold text-navy' : 'border-line hover:bg-sunken'}`}>{t.title}<span className="block text-xs font-normal text-muted">{t.marks} marks</span></button>)}
@@ -251,10 +281,58 @@ function Runner({ exam }: { exam: MockExam }) {
           <TaskRunner task={task} answers={active.answers} setAnswer={setAnswer} />
           <div className="mt-5 flex justify-between">
             <button className="btn-quiet" disabled={taskIdx === 0} onClick={() => setTaskIdx(taskIdx - 1)}><Icon name="left" size={16} />Previous</button>
-            {taskIdx < exam.tasks.length - 1 ? <button className="btn-primary" onClick={() => setTaskIdx(taskIdx + 1)}>Next task</button> : <button className="btn-primary" disabled={marking} onClick={submit}>{marking ? 'Marking… (up to a few minutes)' : 'Submit paper'}</button>}
+            {taskIdx < exam.tasks.length - 1 ? <button className="btn-primary" onClick={() => setTaskIdx(taskIdx + 1)}>Next task</button> : <button className="btn-primary" disabled={marking} onClick={() => { setConfirming(true); window.scrollTo({ top: 0 }) }}>{marking ? 'Marking… (up to a few minutes)' : 'Submit paper'}</button>}
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function WriteReview({ task, answer, marks, placement, onPlace, onSelfMark }: { task: Extract<ExamTask, { kind: 'write' }>; answer: string; marks: number; placement?: Placement; onPlace: (p: Placement) => void; onSelfMark: (v: number) => void }) {
+  const b = task.benchmark
+  const font = task.bangla ? 'bn' : 'font-display'
+  const rows = [{ who: 'Your answer', m: measure(task, answer) }, ...(b ? [{ who: `Benchmark (${b.marks}/${task.marks})`, m: measure(task, b.text) }] : []), { who: 'Model', m: measure(task, task.model) }]
+  const range = b && placement ? placementRange(placement, b.marks, task.marks) : null
+  const yesNo = (x: boolean | null) => (x === null ? '—' : x ? 'yes' : 'no')
+  return (
+    <div className="grid gap-4" data-compare>
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="min-w-0"><div className="eyebrow mb-1">Your answer · {rows[0].m.words} words{marks >= 0 ? ` · ${marks}/${task.marks}` : ''}</div>
+          <p className={`whitespace-pre-wrap rounded-md border border-line p-3 text-[0.95rem] ${font}`}>{answer || '(blank)'}</p></div>
+        {b && <div className="min-w-0"><div className="eyebrow mb-1">Benchmark answer · about {b.marks}/{task.marks}{b.excerpt ? ' · excerpt' : ''}</div>
+          <p className={`whitespace-pre-wrap rounded-md border border-warn/30 bg-warn/5 p-3 text-[0.95rem] ${font}`}>{b.text}</p>
+          <p className="mt-2 text-sm"><b>Why about {b.marks}:</b> {b.why}</p></div>}
+        <div className="min-w-0"><div className="eyebrow mb-1">Model answer · top band</div><ModelNote />
+          <p className={`whitespace-pre-wrap rounded-md border border-good/30 bg-good/5 p-3 text-[0.95rem] ${font}`}>{task.model}</p></div>
+      </div>
+      {b && <p className="text-[11px] text-faint">{BENCHMARK_NOTE}</p>}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-sm">
+          <caption className="mb-1 text-left text-xs text-muted">Things that can be counted. These are not marks: content, argument and accuracy need a reader. The rule check misses many errors, including some that the benchmark's reasons point out.</caption>
+          <thead><tr className="text-left text-muted"><th className="py-1 pr-2 font-medium"></th><th className="pr-2 font-medium">Words</th><th className="pr-2 font-medium">Within limit</th><th className="pr-2 font-medium">Detected errors</th><th className="pr-2 font-medium">Paragraphs</th>{rows[0].m.format.length > 0 && <th className="font-medium">Format parts</th>}</tr></thead>
+          <tbody>{rows.map(r => (
+            <tr key={r.who} className="border-t border-line align-top"><td className="py-1.5 pr-2 font-medium">{r.who}</td><td className="pr-2 tnum">{r.m.words}</td><td className="pr-2">{yesNo(r.m.withinLimit)}</td>
+              <td className="pr-2 tnum">{r.m.errors === null ? 'not checked' : `${r.m.errors} (${r.m.per100} per 100 words)`}</td><td className="pr-2 tnum">{r.m.paragraphs}</td>
+              {r.m.format.length > 0 && <td>{r.m.format.filter(f => f.ok).length}/{r.m.format.length}</td>}</tr>
+          ))}</tbody>
+        </table>
+        {rows[0].m.format.some(f => !f.ok) && <p className="mt-1 text-xs text-warn">Missing from your answer: {rows[0].m.format.filter(f => !f.ok).map(f => f.label).join('; ')}.</p>}
+        {task.bangla && <p className="mt-1 text-xs text-muted">Errors are not counted for Bangla answers: the rule check reads English only.</p>}
+      </div>
+      {b && answer.trim() && (
+        <div className="rounded-md border border-line p-3">
+          <p className="text-sm font-medium">Read the benchmark and its reasons. Where does your answer stand?</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Compare with the benchmark">{PLACEMENTS.map(p => (
+            <button key={p.id} role="radio" aria-checked={placement === p.id} onClick={() => onPlace(p.id)} className={`rounded-md border px-3 py-1.5 text-sm ${placement === p.id ? 'border-navy bg-navy-soft font-medium' : 'border-line hover:bg-sunken'}`}>{p.label}</button>
+          ))}</div>
+          {placement && marks >= 0 && <p className="mt-2 text-sm text-muted">{range && (marks < range[0] - 1 || marks > range[1] + 1) ? `Your marks (${marks}) and your own placement disagree. Read the benchmark's reasons again; one of them may be wrong.` : `Your marks (${marks}) agree with your placement.`}</p>}
+        </div>
+      )}
+      {marks < 0 && <div>
+        {range && <p className="text-sm text-muted">Your placement suggests about {range[0]}–{range[1]} of {task.marks} marks. Check each criterion before you decide.</p>}
+        <SelfMark value={-1} max={task.marks} onChange={onSelfMark} />
+      </div>}
     </div>
   )
 }

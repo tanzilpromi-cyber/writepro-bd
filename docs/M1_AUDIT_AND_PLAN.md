@@ -116,7 +116,7 @@ Paragraph progression from 80 to 200 words; the full writing process (brainstorm
 ### M7 — AI Writing Coach and revision engine (2 sessions) (**done**: 15 criteria and 6 problem kinds; the 8-step revision loop on the Coach page and in the daily session; answer-keyed transfer exercises; spaced review of weaknesses; optional server-side AI proxy; calibration page — real AI agreement not yet measured; see `docs/M7_COMPLETION_REPORT.md`)
 15-criterion and 6-kind feedback schema; a transfer exercise per weakness; the mandatory 8-step loop with draft comparison; **server-side AI for the website** (see decision D1). AI calibration harness: runs the evaluation set and teacher-scored scripts through the AI inside claude.ai and reports agreement.
 
-### M8 — Exam simulators (1–2 sessions)
+### M8 — Exam simulators (1–2 sessions) (**done**: 12 papers, at least 3 per track; a benchmark answer for every writing task with a three-way comparison; exam-day instructions; submit check; no official past papers used — see `docs/M8_COMPLETION_REPORT.md`)
 ≥ 3 papers per track; comparison against benchmark answers; exam instructions; past papers only from verified copies you provide.
 
 ### M9 — Progress analytics and proficiency benchmarking (1 session)

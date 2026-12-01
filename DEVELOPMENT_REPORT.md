@@ -263,3 +263,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - a calibration page runs the evaluation set through the AI. It has been tested with a stand-in AI only; real agreement figures have not been measured yet.
 
   Tests: 91 unit/content tests and 12 browser suites.
+- **M8 — Exam simulators:** `docs/M8_COMPLETION_REPORT.md`. Summary:
+  - 12 original practice papers, at least three per track (three full BCS sittings);
+  - a middle-band benchmark answer, with marks and reasons, for each of the 28 writing tasks, shown beside the learner's answer and the model;
+  - counted measures (not marks) and a self-placement that guides self-marking;
+  - exam-day instructions and a submit check;
+  - plan mock days rotate through all papers.
+
+  Tests: 101 unit/content tests and 13 browser suites.

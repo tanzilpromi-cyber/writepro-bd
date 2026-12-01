@@ -482,11 +482,24 @@ function dayParts(plan: Omit<DayPlan, 'parts'>): DayParts {
   return { objective: plan.objective, teaching: `Recap card: "${title}".`, guided: `Practice exercises on ${tags}.`, independent, assessment: 'Exercises (answer keys) and the writing task, checked against the requirement.' }
 }
 
+/** M8: plan mock days rotate through every practice paper of the track (Mixed alternates tracks). */
+const MOCK_ROTATION: Record<'BCS' | 'Bank' | 'IBA', string[]> = {
+  BCS: ['bcs-a', 'bcs-b', 'bcs-a2', 'bcs-b2', 'bcs-a3', 'bcs-b3'],
+  Bank: ['bank-1', 'bank-2', 'bank-3'],
+  IBA: ['iba-1', 'iba-2', 'iba-3'],
+}
+export function mockFor(track: string, n: number): string {
+  if (track === 'Mixed') { const t = (['BCS', 'Bank', 'IBA'] as const)[n % 3], xs = MOCK_ROTATION[t]; return xs[Math.floor(n / 3) % xs.length] }
+  const xs = MOCK_ROTATION[track as 'BCS' | 'Bank' | 'IBA'] ?? MOCK_ROTATION.BCS
+  return xs[n % xs.length]
+}
+
 export function buildCurriculum(track: Track): DayPlan[] {
   if (cache.has(track)) return cache.get(track)!
   const days: DayPlan[] = []
   let learnIndex = 0
   let readingPhaseIndex = 0
+  let mockIndex = 0
   const counters: Record<string, number> = {}
   const nx = (key: string, len: number) => { const i = counters[key] ?? 0; counters[key] = i + 1; return i % len }
   const slotsUsed: Partial<Record<PhaseKey, number>> = {}
@@ -527,7 +540,7 @@ export function buildCurriculum(track: Track): DayPlan[] {
       // Vocabulary runs throughout (phase 3): new words on learning days to day 270, two on some early days.
       newWords: learning && day <= 270 ? 1 + (day <= 120 && dow % 3 === 0 ? 1 : 0) : 0,
       newCollocations: learning && day >= 61 && day <= 335 && dow % 2 === 1 ? 1 : 0,
-      mock: isMockDay ? (track === 'Bank' ? 'bank-1' : track === 'IBA' ? 'iba-1' : month === 11 ? 'bcs-a' : 'bcs-b') : undefined,
+      mock: isMockDay ? mockFor(track, mockIndex++) : undefined,
     }
     if (learning) learnIndex++
     if (learning && phase.key === 'reading') readingPhaseIndex++

@@ -1,11 +1,13 @@
 import type { Question } from '../types'
 import { fix, mcq } from './helpers'
 import type { RubricId } from './examRubrics'
+import { EXAM_BENCHMARKS, type Benchmark } from './examBenchmarks'
+import { EXTRA_EXAMS } from './exams2'
 
 export type ExamTask =
   | { id: string; kind: 'questions'; title: string; marks: number; instructions: string; questions: Question[] }
   | { id: string; kind: 'short'; title: string; marks: number; instructions: string; items: { q: string; marks: number; model: string }[] }
-  | { id: string; kind: 'write'; title: string; marks: number; instructions: string; prompt: string; writeKind: 'Essay' | 'Précis' | 'Letter' | 'Report' | 'Translation' | 'Paragraph' | 'Free'; minWords?: number; maxWords?: number; model: string; bangla?: boolean; source?: string; rubric?: RubricId }
+  | { id: string; kind: 'write'; title: string; marks: number; instructions: string; prompt: string; writeKind: 'Essay' | 'Précis' | 'Letter' | 'Report' | 'Translation' | 'Paragraph' | 'Free'; minWords?: number; maxWords?: number; model: string; bangla?: boolean; source?: string; rubric?: RubricId; benchmark?: Benchmark }
 
 export interface MockExam {
   id: string
@@ -30,7 +32,7 @@ const BANK_PASSAGE = `Small and medium enterprises (SMEs) employ millions of peo
 
 Technology offers a partial solution. Digital payment records can show how much money a business receives and spends each month, giving lenders the information they need to judge creditworthiness without collateral. Several banks have begun to use such data to approve small loans within days. However, technology cannot replace sound judgement. Lenders still need trained officers who understand local businesses, and borrowers need basic financial literacy to manage debt responsibly. If banks, regulators and entrepreneurs work together, SME finance could become one of the most effective tools for creating jobs.`
 
-export const MOCK_EXAMS: MockExam[] = [
+const FIRST_EXAMS: MockExam[] = [
   {
     id: 'bcs-a', pathway: 'BCS', title: 'BCS Written English — Part A', minutes: 120, level: 'Standard',
     basis: 'Follows the official BPSC syllabus for BCS (Written) English, Subject Code 003, Part A (100 marks): reading comprehension (thematic questions 30, grammar and usage 30), a summary within 100 words (20), and a letter to the editor (20). The passage and all questions are original practice material, not previous BCS questions. The time shown is for practice; follow your admit card and the instructions on the question paper. Reforms to the BCS written exam have been proposed in the news, but until BPSC publishes a new syllabus this official format applies.',
@@ -119,3 +121,30 @@ export const MOCK_EXAMS: MockExam[] = [
     ],
   },
 ]
+
+/** All practice papers (M8: at least three per track), each writing task with its benchmark answer. */
+export const MOCK_EXAMS: MockExam[] = [...FIRST_EXAMS, ...EXTRA_EXAMS].map(e => ({
+  ...e, tasks: e.tasks.map(t => (t.kind === 'write' ? { ...t, benchmark: EXAM_BENCHMARKS[`${e.id}:${t.id}`] } : t)),
+}))
+
+/** Exam-day instructions shown before each paper. Typical of each exam; the printed paper is authoritative. */
+export const EXAM_RULES: Record<MockExam['pathway'], string[]> = {
+  BCS: [
+    'Answer all questions. The marks for each question are shown beside it.',
+    'Write in English except where a question asks for Bangla (the English-to-Bangla translation).',
+    'Number your answers exactly as the questions are numbered.',
+    'Keep to word limits: the summary must not exceed 100 words.',
+    'Plan your time by marks: in Part A, about 35 minutes each for comprehension questions, 20 for the summary and 25 for the letter, with 5 to check.',
+  ],
+  Bank: [
+    'Answer all sections. Formats and marks differ between recruiters; follow the instructions printed on your paper.',
+    'Write in clear, formal English. Letters and reports must follow standard business format.',
+    'Keep to the word guidance for each task; answers far over or under it lose marks.',
+    'Plan your time by marks: about 10 minutes for Section 1, then share the rest among the writing tasks in proportion to their marks.',
+  ],
+  IBA: [
+    'Part 1: choose one answer for each item. There is no negative marking in this practice paper; check the official notice for the real test.',
+    'Parts 2 and 3: write in clear, formal English and keep to the word guidance.',
+    'Plan your time: about 15 minutes for the multiple-choice items, 20 for the composition and 10 for the final task.',
+  ],
+}

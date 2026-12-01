@@ -250,6 +250,8 @@ export interface MockAttempt {
   criteria?: Record<string, { name: string; marks: number; max: number; comment?: string }[]>
   endsAt?: number
   submitted?: boolean
+  /** M8: where the learner places each writing answer against the benchmark and model answers. */
+  placement?: Record<string, 'below' | 'near' | 'between' | 'model'>
 }
 
 // ───────────── 365-day program ─────────────
