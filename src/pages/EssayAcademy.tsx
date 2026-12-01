@@ -18,6 +18,8 @@ const TYPE_GUIDE: Record<EssayType, { en: string; bn: string; shape: string }> =
   Opinion: { en: 'State your personal view early and support it with reasons from experience and evidence.', bn: 'শুরুতেই নিজের মত বলুন এবং অভিজ্ঞতা ও প্রমাণ দিয়ে সমর্থন করুন।', shape: 'Intro + opinion → reason 1 → reason 2 → acknowledge other view → restate' },
   'Problem-Solution': { en: 'Define the problem and its causes precisely, then propose specific, feasible solutions.', bn: 'সমস্যা ও এর কারণ নির্দিষ্টভাবে চিহ্নিত করে বাস্তবসম্মত সমাধান প্রস্তাব করুন।', shape: 'Intro → problem & scale → causes → solutions (who, how) → conclusion' },
   'Compare-Contrast': { en: 'Compare two things point by point on the same criteria and reach a conclusion.', bn: 'একই মানদণ্ডে দুটি বিষয়ের তুলনা করে সিদ্ধান্তে পৌঁছান।', shape: 'Intro → criterion 1 (both) → criterion 2 (both) → criterion 3 (both) → verdict' },
+  Discursive: { en: 'Present both sides of a question fairly, with reasons and examples, then give and justify your own judgement.', bn: 'একটি প্রশ্নের দুই দিক ন্যায্যভাবে কারণ ও উদাহরণসহ উপস্থাপন করুন, তারপর নিজের মূল্যায়ন দিন ও তার যৌক্তিকতা দেখান।', shape: 'Intro + question → view 1 → view 2 → your judgement → conclusion' },
+  Academic: { en: 'Comment on data or a study objectively: describe the main pattern, compare, explain cautiously and state limits.', bn: 'তথ্য বা গবেষণা নিয়ে বস্তুনিষ্ঠ মন্তব্য করুন: প্রধান প্রবণতা বর্ণনা, তুলনা, সতর্ক ব্যাখ্যা ও সীমাবদ্ধতা উল্লেখ করুন।', shape: 'Intro (what the source shows) → main trend → comparison → cautious explanation → limits and conclusion' },
   'Cause-Effect': { en: 'Trace the chain of causes and their effects, separating immediate and underlying causes.', bn: 'তাৎক্ষণিক ও অন্তর্নিহিত কারণ আলাদা করে কারণ ও ফলের শৃঙ্খল ব্যাখ্যা করুন।', shape: 'Intro → causes (immediate, underlying) → effects (short, long term) → conclusion' },
 }
 
@@ -122,7 +124,10 @@ function Planner({ id }: { id: string }) {
           <p>Your plan goes with you into the Writing Studio, where you can write, save drafts, get feedback, and compare first and final drafts.</p>
           <pre className="mt-3 whitespace-pre-wrap rounded-md bg-sunken p-3 font-sans text-sm">{planText()}</pre>
           <p className="mt-3 text-sm text-muted">Exam timing guide: 5 min planning · 30–35 min writing · 5 min checking for errors you know you make.</p>
-          <button className="btn-primary mt-4" onClick={startWriting}><Icon name="essay" size={16} />Open in Writing Studio</button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button className="btn-primary" onClick={startWriting}><Icon name="essay" size={16} />Open in Writing Studio</button>
+            <a className="btn-ghost" href={href('compose', id)}>Write it through the full process (7 saved stages)</a>
+          </div>
         </Section>
       )}
     </div>

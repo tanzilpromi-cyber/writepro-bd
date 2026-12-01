@@ -248,3 +248,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - answer keys made impossible to find from option length (was 86% "longest", now 26%), with tests.
 
   Tests: 72 unit/content tests and 10 browser suites.
+- **M6 — Paragraph and advanced composition:** `docs/M6_COMPLETION_REPORT.md`. Summary:
+  - each composition is one project through seven saved stages in a required order, with earlier work carried forward;
+  - the composition phase links its six weekdays to those stages and rotates discursive, descriptive, academic, argumentative and other types;
+  - 8 discursive topics and 6 academic tasks were added;
+  - executive summaries are guaranteed;
+  - a Composition page offers free practice.
+
+  Tests: 79 unit/content tests and 11 browser suites.

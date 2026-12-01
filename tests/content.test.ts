@@ -211,7 +211,7 @@ test('writing develops within phases: paragraph length grows, and composition us
   const para = days.filter(d => d.phase.key === 'paragraph' && d.writing.kind === 'Paragraph')
   assert.ok(para[0].writing.minWords <= 90 && para[para.length - 1].writing.minWords >= 160, `paragraph targets ${para[0].writing.minWords} → ${para[para.length - 1].writing.minWords}`)
   const steps = days.filter(d => d.phase.key === 'composition' && /Step \d of 6/.test(d.writing.prompt)).map(d => d.writing.prompt)
-  for (const s of ['Brainstorm', 'Draft the introduction', 'Evaluate your draft', 'Proofread and submit']) assert.ok(steps.some(p => p.includes(s)), `missing process step: ${s}`)
+  for (const s of ['Brainstorm and outline', 'Draft: introduction', 'Evaluate and revise', 'Proofread and submit']) assert.ok(steps.some(p => p.includes(s)), `missing process step: ${s}`)
   const reading = days.filter(d => d.phase.key === 'reading' && (d.type === 'learn' || d.type === 'apply'))
   assert.ok(reading.every(d => d.writing.kind === 'Précis' || d.writing.kind === 'Evaluation'), 'reading phase writing must be summaries or critical responses')
   const p1 = days.filter(d => d.phase.key === 'foundations' && (d.type === 'learn' || d.type === 'apply'))

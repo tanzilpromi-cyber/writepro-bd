@@ -110,7 +110,7 @@ Two new fields for all entries; expand to ~500 entries; public-administration an
 ### M5 — Reading and critical thinking (2 sessions) (**done**: 40 passages across all 11 topics, 280 skill questions with quoted evidence, written responses, Phase 5 programme — see `docs/M5_COMPLETION_REPORT.md`)
 Phase 5 programme: ~40 new passages across all 11 topic areas, each with main idea, inference, purpose, tone, fact vs opinion, assumption and weak-argument tasks, plus open responses with model answers.
 
-### M6 — Paragraph and advanced composition (1–2 sessions)
+### M6 — Paragraph and advanced composition (1–2 sessions) (**done**: seven saved, required process stages; discursive and academic tasks; weekly type rotation; executive summaries guaranteed; paragraph progression tested — see `docs/M6_COMPLETION_REPORT.md`)
 Paragraph progression from 80 to 200 words; the full writing process (brainstorm → outline → draft → evaluate → revise → proofread → submit) as saved, required stages; discursive, descriptive, academic and executive-summary tasks.
 
 ### M7 — AI Writing Coach and revision engine (2 sessions)

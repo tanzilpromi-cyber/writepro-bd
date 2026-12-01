@@ -2,7 +2,8 @@
 // specification: eight phases by day range (M2) → monthly exam rhythm → a focus (lesson or
 // practice unit) → a phase-appropriate independent writing task, with five explicit parts. Practice items are drawn from the
 // content banks without repetition on first pass; later revisits are spaced review.
-import type { LevelNum, Track } from '../types'
+import type { EssayType, LevelNum, Track } from '../types'
+import { DAY_STEPS, stageMinWords } from './composition'
 import { lessonById } from '../data'
 import { CONNECTED_THEMES, INFORMAL_MESSAGES, MONTHLY_WRITING, PARAPHRASE_SOURCES, PRO_SCENARIOS, BN_PASSAGES, SENTENCE_THEMES, WEEKLY_TOPICS } from '../data/program'
 import { ESSAY_TOPICS, PARAGRAPH_TOPICS } from '../data/topics'
@@ -264,6 +265,8 @@ export interface WritingTask {
   sourceLang?: 'bn' | 'en'
   model?: string
   coachKind: 'Free' | 'Paragraph' | 'Essay' | 'Précis' | 'Translation' | 'Letter' | 'Report'
+  /** M6: this day is one step of a process composition (topic, composition week, weekday step 1–6). */
+  composition?: { topicId: string; week: number; day: number }
 }
 
 export interface DayPlan {
@@ -363,21 +366,24 @@ function writingFor(day: number, month: number, dow: number, type: DayPlan['type
   if (phase.key === 'composition') {
     const professional = f && ('lesson' in f ? /^m8-|^m10-l0[89]/.test(f.lesson) : PROFESSIONAL_UNITS.includes(f.unit.title))
     if (professional) {
-      const sc = PRO_SCENARIOS[nx('pro', PRO_SCENARIOS.length)]
+      // Every third professional day is an executive summary, so the phase always includes them (M6).
+      const nPro = nx('pro-count', 100000)
+      const pool = nPro % 3 === 2 ? PRO_SCENARIOS.filter(x => x.kind === 'Executive summary') : PRO_SCENARIOS.filter(x => x.kind !== 'Executive summary')
+      const sc = pool[nx('pro', pool.length)]
       return { stage, kind: 'Professional', prompt: `${sc.kind}: ${sc.task}`, requirement: need, minWords: sc.kind === 'Notice' ? 70 : sc.kind === 'Executive summary' ? 80 : 130, minutes: 15, hints: ['State the purpose in your first sentence.', 'Give specific details: names, dates, reference numbers.', 'End with the action you need and a deadline.'], coachKind: sc.kind === 'Report' || sc.kind === 'Executive summary' ? 'Report' : 'Letter' }
     }
-    // One essay per week through the complete writing process.
-    const topic = ESSAY_TOPICS[weekIndexInPhase % ESSAY_TOPICS.length]
-    const steps: [string, number, string, number][] = [
-      ['Brainstorm (PESTLE), then write a thesis and an outline: introduction, three body points, counterargument, conclusion.', 70, 'Make the thesis arguable and specific.', 15],
-      ['Draft the introduction and the first body paragraph.', 170, 'Background → context → thesis; then one reason with evidence.', 15],
-      ['Draft the second body paragraph and the counterargument paragraph.', 180, 'Present the strongest opposing view fairly, then rebut it.', 15],
-      ['Draft the conclusion and assemble the full first draft (about 300 words).', 280, 'Restate, synthesise, end with an implication.', 20],
-      ['Evaluate your draft against the rubric, then rewrite its weakest paragraph.', 110, 'Name the weakness first (for example: "body 2 has no example"), then rewrite.', 15],
-      ['Proofread and submit the final version of the essay (about 300 words).', 280, 'Check your personal error list, one error type at a time.', 25],
-    ]
-    const [p, w, hint, min] = steps[(dow - 1) % 6]
-    return { stage, kind: dow === 6 ? 'Essay' : 'Essay part', prompt: `Essay of the week: "${topic.title}" (${topic.type}). Step ${dow} of 6 — ${p}`, requirement: need, minWords: w, minutes: min, hints: [hint, topic.angles ? `Angles to consider: ${topic.angles.slice(0, 2).join('; ')}` : 'Brainstorm with PESTLE: political, economic, social, technological, legal, environmental.', 'Use one Bangladeshi example.'], coachKind: 'Essay' }
+    // One composition per week through the seven-stage process (M6). The weekly type rotates so the
+    // phase covers discursive, descriptive, academic and argumentative writing.
+    const type = COMPOSITION_ROTATION[weekIndexInPhase % COMPOSITION_ROTATION.length]
+    const ofType = ESSAY_TOPICS.filter(t => t.type === type)
+    // Each occurrence of a type in the rotation takes the next topic of that type, so no week repeats.
+    const R = COMPOSITION_ROTATION.length, pos = weekIndexInPhase % R
+    const occurrence = COMPOSITION_ROTATION.slice(0, pos).filter(x => x === type).length + Math.floor(weekIndexInPhase / R) * COMPOSITION_ROTATION.filter(x => x === type).length
+    const topic = ofType[occurrence % ofType.length]
+    const ds = DAY_STEPS[(dow - 1) % 6]
+    const full = stageMinWords(topic, 'draft')
+    const minW = ds.stages.includes('draft') ? Math.round(full * (ds.draftTarget ?? 1)) : ds.stages[0] === 'brainstorm' ? 50 : ds.stages[0] === 'evaluate' ? Math.round(full * 0.9) : Math.round(full * 0.9)
+    return { stage, kind: dow === 6 ? 'Essay' : 'Essay part', prompt: `${type} composition of the week: "${topic.title}". Step ${dow} of 6 — ${ds.label}.`, requirement: need, minWords: minW, minutes: dow === 4 || dow === 6 ? 20 : 15, hints: [TYPE_HINT[type] ?? 'Plan before you write.', 'Earlier stages are shown above the editor; build on them rather than starting again.'], coachKind: type === 'Academic' ? 'Report' : 'Essay', source: topic.source, sourceLang: topic.source ? 'en' : undefined, composition: { topicId: topic.id, week: weekIndexInPhase, day: dow } }
   }
   if (phase.key === 'final' && dow === 5) {
     const topic = ESSAY_TOPICS[60 + nx('challenge', Math.max(1, ESSAY_TOPICS.length - 60))]
@@ -387,6 +393,16 @@ function writingFor(day: number, month: number, dow: number, type: DayPlan['type
   return phase.key === 'final' ? { ...t, prompt: `Final simulation — ${t.prompt}`, minutes: t.minutes + 5, hints: [] } : t
 }
 
+/** M6: weekly composition types in the composition phase. */
+export const COMPOSITION_ROTATION: EssayType[] = ['Discursive', 'Descriptive', 'Academic', 'Argumentative', 'Discursive', 'Analytical', 'Academic', 'Descriptive', 'Problem-Solution']
+const TYPE_HINT: Partial<Record<EssayType, string>> = {
+  Discursive: 'Present both views fairly, then give and justify your own judgement.',
+  Descriptive: 'Organise details by aspect and keep a clear point of view.',
+  Academic: 'Describe the main pattern, compare, explain cautiously ("may", "suggests") and state a limitation.',
+  Argumentative: 'Take a clear position and answer the strongest opposing view.',
+  Analytical: 'Break the issue into factors and explain how they interact.',
+  'Problem-Solution': 'Define the problem and its causes before proposing specific solutions.',
+}
 const PROFESSIONAL_UNITS = ['Professional Tone Under Pressure', 'Customer Communication in Banks', 'Internal Communication', 'Writing Requests and Follow-ups', 'Plain English in Professional Writing', 'Data in Reports']
 
 /** Exam-format tasks (phases 7–8), by track. */

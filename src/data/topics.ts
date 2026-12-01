@@ -1,4 +1,5 @@
 import type { EssayTopic, EssayType, ExamTag } from '../types'
+import { ACADEMIC_TASKS, DISCURSIVE_TOPICS } from './compositionTasks'
 
 let i = 0
 const e = (title: string, type: EssayType, exams: ExamTag[], theme: string, guide?: { angles: string[]; thesis: string; outline: string[] }): EssayTopic =>
@@ -7,7 +8,7 @@ const e = (title: string, type: EssayType, exams: ExamTag[], theme: string, guid
 const ALL: ExamTag[] = ['BCS', 'Bank', 'IBA']
 
 // All topics are original practice topics, chosen to reflect recurring exam themes.
-export const ESSAY_TOPICS: EssayTopic[] = [
+const BASE_TOPICS: EssayTopic[] = [
   e('Artificial Intelligence and the Future of Employment', 'Argumentative', ALL, 'Technology', {
     angles: ['Which jobs in Bangladesh are most exposed (RMG, data entry, call centres)?', 'Which new jobs does AI create (data, maintenance, AI-assisted services)?', 'Skills: is the education system preparing students?', 'Policy: retraining, social protection, digital infrastructure', 'Counterargument: automation is slow in low-wage economies'],
     thesis: 'AI will not simply destroy jobs in Bangladesh; it will shift demand from routine to skilled work, and the country\'s outcome depends on how quickly it retrains its workforce.',
@@ -157,6 +158,8 @@ export const ESSAY_TOPICS: EssayTopic[] = [
   e('Sustainable Cities of the Future', 'Descriptive', ['IBA', 'BCS'], 'Urban'),
   e('Human Rights and Development', 'Analytical', ['BCS'], 'Governance'),
 ]
+/** All essay topics: the original 100 plus the M6 discursive topics and academic tasks. */
+export const ESSAY_TOPICS: EssayTopic[] = [...BASE_TOPICS, ...DISCURSIVE_TOPICS, ...ACADEMIC_TASKS]
 
 // 50 paragraph topics (original practice; national and international affairs).
 export const PARAGRAPH_TOPICS: string[] = [

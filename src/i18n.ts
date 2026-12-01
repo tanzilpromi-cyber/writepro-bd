@@ -9,6 +9,7 @@ const dict = {
   vocab: ['Vocabulary Builder', 'শব্দভান্ডার'],
   lab: ['Sentence Lab', 'সেনটেন্স ল্যাব'],
   reading: ['Critical Reading', 'বিশ্লেষণী পঠন'],
+  compose: ['Composition', 'রচনা প্রক্রিয়া'],
   essay: ['Essay Academy', 'রচনা একাডেমি'],
   translate: ['Translation Studio', 'অনুবাদ স্টুডিও'],
   practice: ['Writing Practice', 'লেখার অনুশীলন'],

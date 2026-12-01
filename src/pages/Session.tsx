@@ -12,6 +12,8 @@ import { useAiAvailable } from '../components/AiAssist'
 import { LabExerciseCard } from '../components/LabExerciseCard'
 import { recordEvidence } from '../engine/vocabKnowledge'
 import { CriticalReadingCard } from '../components/CriticalReadingCard'
+import { CompositionWorkspace } from '../components/CompositionWorkspace'
+import { ESSAY_TOPICS } from '../data/topics'
 import { criticalById } from '../data/critical'
 import { WordCard } from './Vocab'
 import { lessonById } from '../data'
@@ -419,14 +421,22 @@ function WritingBlock({ sp, planned, onSubmitted }: { sp: SessionPlan; planned: 
   const submitted = !!rec?.writing
   const words = wordCount(text)
   const limit = sp.minutes.writing * 60
-  function submit() {
+  function submit(body = text) {
+    const words = wordCount(body)
     patch((r, s) => {
-      r.writing = { text, words, typingSeconds: typing.current, overtime: elapsed > limit + 60, hintsUsed: hints }
+      r.writing = { text: body, words, typingSeconds: typing.current, overtime: elapsed > limit + 60, hintsUsed: hints }
       const b = block('writing', planned)(r); b.done = true; b.total = 1; b.correct = words >= sp.minWords ? 1 : 0
       logWords(s, words)
     })
     onSubmitted()
   }
+  const compTopic = w.composition ? ESSAY_TOPICS.find(t => t.id === w.composition!.topicId) : undefined
+  if (w.composition && compTopic) return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm"><Pill tone="navy">Writing process</Pill><span className="text-muted">{w.prompt}</span>{submitted && <Pill tone="good"><Icon name="check" size={13} />Today's step saved</Pill>}</div>
+      <CompositionWorkspace topic={compTopic} week={w.composition.week} day={w.composition.day} onDayDone={t => { if (!submitted) submit(t) }} />
+    </div>
+  )
   return (
     <div className="grid gap-4">
       <Section>
@@ -450,7 +460,7 @@ function WritingBlock({ sp, planned, onSubmitted }: { sp: SessionPlan; planned: 
         <span className={`tnum ${words >= sp.minWords ? 'text-good' : 'text-muted'}`}>{words} / {sp.minWords} words</span>
         <span className="text-xs text-muted tnum">Active typing {fmt(typing.current)}</span>
         <span className="flex-1" />
-        {submitted ? <Pill tone="good"><Icon name="check" size={13} />Submitted</Pill> : <button className="btn-primary" disabled={words < Math.max(5, Math.round(sp.minWords * 0.6))} onClick={submit}>Submit for feedback</button>}
+        {submitted ? <Pill tone="good"><Icon name="check" size={13} />Submitted</Pill> : <button className="btn-primary" disabled={words < Math.max(5, Math.round(sp.minWords * 0.6))} onClick={() => submit()}>Submit for feedback</button>}
       </div>
       {!submitted && words < sp.minWords && words >= Math.round(sp.minWords * 0.6) && <p className="text-xs text-warn">You can submit now, but you are below the target; the session records this.</p>}
     </div>

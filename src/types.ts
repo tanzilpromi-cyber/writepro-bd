@@ -106,7 +106,7 @@ export type VocabCategory =
 
 export interface PrecisionScale { words: string[]; notes: string[]; context: Bi }
 
-export type EssayType = 'Argumentative' | 'Analytical' | 'Descriptive' | 'Expository' | 'Opinion' | 'Problem-Solution' | 'Compare-Contrast' | 'Cause-Effect'
+export type EssayType = 'Argumentative' | 'Analytical' | 'Descriptive' | 'Expository' | 'Opinion' | 'Problem-Solution' | 'Compare-Contrast' | 'Cause-Effect' | 'Discursive' | 'Academic'
 export type ExamTag = 'BCS' | 'Bank' | 'IBA'
 
 export interface EssayTopic {
@@ -119,6 +119,8 @@ export interface EssayTopic {
   angles?: string[]
   thesis?: string
   outline?: string[]
+  /** M6 academic tasks: the data or study to comment on (illustrative figures). */
+  source?: string
 }
 
 export interface TranslationItem {
@@ -187,6 +189,18 @@ export interface WordEvidence { meaningOk: number; meaningMiss: number; meaningL
 /** M4: a word the learner adds to their own notebook. Reviewed with spaced repetition under key `nb:<id>`. */
 export interface NotebookEntry { id: string; word: string; meaning: string; example: string; source?: string; addedAt: string }
 /** M4: a retention check — studied words tested again later with answer-keyed meaning items. */
+/** M6 writing-process stages, in their required order. */
+export type CompStage = 'brainstorm' | 'outline' | 'draft' | 'evaluate' | 'revise' | 'proofread' | 'submit'
+export interface CompositionProject {
+  id: string; topicId: string; week?: number; createdAt: string
+  stages: Partial<Record<CompStage, { text: string; at: string }>>
+  /** Draft in progress across several plan days, before the draft stage is saved. */
+  draftWork?: string
+  evaluation?: { checks: boolean[]; weakest: string; by: 'self' | 'ai'; comment?: string }
+  /** Errors the rule engine detected before and after proofreading (detectable errors only). */
+  errorsBefore?: number; errorsAfter?: number
+  submittedAt?: string
+}
 /** M5: results for one Critical Reading passage. `skills` holds first-attempt correctness per skill. */
 export interface CriticalResult { at: string; skills: Record<string, boolean>; response?: { ok: boolean; by: 'self' | 'ai'; at: string } }
 export interface RetentionCheck { date: string; asked: number; correct: number; missed: string[] }
@@ -329,4 +343,6 @@ export interface UserState {
   retentionChecks: RetentionCheck[]
   /** M5 Critical Reading results, by passage id. Skill answers record the first attempt only. */
   criticalDone: Record<string, CriticalResult>
+  /** M6 compositions written through the seven-stage process. */
+  compositions: Record<string, CompositionProject>
 }

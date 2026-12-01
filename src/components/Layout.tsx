@@ -14,6 +14,7 @@ const NAV: { page: Page; key: TKey; icon: string }[] = [
   { page: 'lab', key: 'lab', icon: 'lab' },
   { page: 'reading', key: 'reading', icon: 'reading' },
   { page: 'essay', key: 'essay', icon: 'essay' },
+  { page: 'compose', key: 'compose', icon: 'path' },
   { page: 'translate', key: 'translate', icon: 'translate' },
   { page: 'practice', key: 'practice', icon: 'practice' },
   { page: 'coach', key: 'coach', icon: 'coach' },
