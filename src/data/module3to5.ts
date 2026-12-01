@@ -14,7 +14,7 @@ export const module3: Module = {
       explain: [
         bi('Advanced vocabulary is precise vocabulary. "Important" is neutral and always safe. "Significant" means important enough to have a noticeable effect, often measurable ("a significant increase"). "Crucial" means decisive: the outcome depends on it. "Paramount" means more important than anything else and is rare and formal; use it at most once in an essay.',
           'উন্নত শব্দভান্ডার মানে নির্ভুল শব্দভান্ডার। important নিরপেক্ষ; significant লক্ষণীয় প্রভাব বোঝায়; crucial মানে ফলাফল এর ওপর নির্ভর করে; paramount মানে সবকিছুর ঊর্ধ্বে, তাই রচনায় বড়জোর একবার।'),
-        bi('Replacing simple words with rare synonyms ("utilise" for "use", "commence" for "start") does not impress examiners; it often creates errors. Upgrade a word only when the new one is more exact.',
+        bi('Replacing simple words with rare synonyms ("utilise" for "use", "commence" for "start") does not impress examiners; it often creates errors. Upgrade a word only when the new one is more exact. Note: "utilise" and "commence" are not wrong. Reference books list them as correct formal equivalents, and they suit some official documents. In exam essays, the plainer word is usually clearer, and stacking formal words reads as inflated.',
           'সাধারণ শব্দের বদলে বিরল প্রতিশব্দ বসালে পরীক্ষক মুগ্ধ হন না; বরং ভুল হয়। নতুন শব্দটি বেশি নির্দিষ্ট হলে তবেই বদলান।'),
       ],
       ladder: { basic: 'Technology is important.', improved: 'Technology plays a significant role in economic growth.', advanced: 'Technology plays a pivotal role in raising productivity across Bangladesh\'s manufacturing sector.', why: bi('"Plays a role in" names a relationship; "significant" signals a measurable effect; the advanced version names the exact area of impact. Precision comes from specific content, not from the adjective alone.', '"plays a role in" সম্পর্ক বোঝায়; নির্দিষ্ট ক্ষেত্র উল্লেখ করায় বাক্যটি নির্ভুল হয়েছে। শুধু বিশেষণ বদলালে নির্ভুলতা আসে না।') },
@@ -29,6 +29,7 @@ export const module3: Module = {
       ],
       independent: [task('Upgrade each sentence by making it more specific (not just longer): (1) Corruption is bad. (2) Many people use mobile phones. (3) The economy got better.', '(1) Corruption diverts public funds from schools and hospitals. (2) More than 180 million mobile connections are active in Bangladesh. (3) The economy recovered steadily after the pandemic, with growth returning to around six percent.')],
       test: [mcq('Which sentence is most precise?', ['Education is very very important.', 'Education is paramount and crucial and significant.', 'Education determines a worker\'s long-term earning potential.', 'Education is a big thing.'], 2, 'It states the specific effect.', 'নির্দিষ্ট প্রভাব বলা হয়েছে।', 'word-choice')],
+      sources: [{ source: 'English Vocabulary in Use: Upper-intermediate, 4th ed. (McCarthy & O\'Dell, Cambridge University Press, 2017)', unit: 'Unit 95', pages: '196–197', relation: 'differs', note: 'The book presents Latinate words such as "utilise" as correct formal equivalents of neutral words and includes exercises that make sentences more formal. This lesson agrees that they are correct, but advises the plainer word in exam essays, where clarity is marked and stacked formal words read as inflated.' }],
     }),
     L3(2, {
       title: 'Collocations', titleBn: 'শব্দের স্বাভাবিক জোড়', level: 3, minutes: 15,
@@ -194,7 +195,7 @@ export const module4: Module = {
         bi('A transition must match the real relationship. "Moreover" before a contrasting idea is an error. Do not start every sentence with one: two or three per paragraph is usually enough.',
           'Transition আসল সম্পর্কের সঙ্গে মিলতে হবে। প্রতিটি বাক্য transition দিয়ে শুরু করবেন না।'),
       ],
-      examples: [ex('Exports grew. Moreover, imports fell sharply, which worried no one.', 'Exports grew. In addition, imports fell, which narrowed the trade deficit.', '"Moreover/In addition" add a related point in the same direction.', 'একই দিকে নতুন তথ্য যোগ করে।'), ex('The policy was popular. Therefore, it failed.', 'The policy was popular; nevertheless, it failed.', 'Contrast needs a contrast word.', 'বৈপরীত্যের জন্য বৈপরীত্যসূচক শব্দ।')],
+      examples: [ex('Exports grew. Moreover, imports fell sharply, which worried no one. Note: "on the other hand" adds a second view that is also true; "on the contrary" says the previous statement is wrong (see the lesson Conceding and Contrasting in an Argument).', 'Exports grew. In addition, imports fell, which narrowed the trade deficit.', '"Moreover/In addition" add a related point in the same direction.', 'একই দিকে নতুন তথ্য যোগ করে।'), ex('The policy was popular. Therefore, it failed.', 'The policy was popular; nevertheless, it failed.', 'Contrast needs a contrast word.', 'বৈপরীত্যের জন্য বৈপরীত্যসূচক শব্দ।')],
       mistakes: [],
       guided: [
         mcq('Choose: "Fuel prices rose. ___, transport fares increased."', ['However', 'As a result', 'In contrast', 'For instance'], 1, 'Result.', 'ফলাফল।', 'transitions'),

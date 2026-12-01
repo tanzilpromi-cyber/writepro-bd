@@ -102,6 +102,15 @@ export default function Lesson({ id }: { id?: string }) {
           <Section title={t('explanation')}>
             <div className="grid gap-4 text-[1rem] leading-relaxed">{lesson.explain.map((b, i) => <BiText key={i} bi={b} />)}</div>
           </Section>
+          {lesson.sources?.length ? (
+            <Section title="References">
+              <p className="mb-2 text-xs text-muted">Where the same topic is taught in reference books. The explanations and exercises in this lesson are original; nothing is copied. These are supplementary textbooks, not official examination material.</p>
+              <ul className="grid gap-2 text-sm">{lesson.sources.map(r => (
+                <li key={r.source + r.unit}><span className="font-medium">{r.source}</span>, {r.unit}, pp. {r.pages}
+                  <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${r.relation === 'differs' ? 'bg-warn/10 text-warn' : 'bg-good/10 text-good'}`}>{r.relation === 'differs' ? 'differs from this lesson' : 'consistent with this lesson'}</span>
+                  {r.note && <span className="mt-0.5 block text-muted">{r.note}</span>}</li>))}</ul>
+            </Section>
+          ) : null}
           {lesson.ladder && (
             <Section title="From basic to advanced">
               <ol className="grid gap-3">

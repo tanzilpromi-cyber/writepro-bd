@@ -32,6 +32,9 @@ export default function Preferences() {
           <label className="grid gap-1 text-sm" htmlFor="p-goal"><span className="font-medium">Goal</span>
             <select id="p-goal" className="input" value={state.goal} onChange={e => update(s => { s.goal = e.target.value as Goal })}>
               {(['BCS', 'Bank', 'IBA', 'University', 'Job', 'General'] as Goal[]).map(g => <option key={g}>{g}</option>)}</select></label>
+          <fieldset className="grid gap-1 text-sm"><legend className="font-medium">Daily session length</legend>
+            <div className="flex flex-wrap gap-2">{([30, 45, 60, 90] as const).map(m => <label key={m} className="flex items-center gap-1.5"><input type="radio" name="session-min" className="accent-[rgb(var(--navy))]" checked={(state.sessionMinutes ?? 60) === m} onChange={() => update(s => { s.sessionMinutes = m })} />{m} min</label>)}</div>
+            <span className="text-xs text-muted">Each part of the daily session is scaled to fit. 60 minutes is the course design; shorter days cover less practice.</span></fieldset>
           <label className="grid gap-1 text-sm" htmlFor="p-week"><span className="font-medium">Weekly writing goal (words)</span><input id="p-week" type="number" min={200} step={100} className="input" value={state.weeklyGoal} onChange={e => update(s => { s.weeklyGoal = Math.max(200, Number(e.target.value) || 1500) })} /></label>
         </div>
       </Section>

@@ -135,6 +135,16 @@ export function sessionPlan(s: UserState, day = s.program?.day ?? 1): SessionPla
   const extra = Math.max(0, plan.writing.minutes - minutes.writing)
   if (extra) { minutes.writing += extra; const take = Math.min(extra, minutes.transform - 5); minutes.transform -= take; minutes.reading -= extra - take; reasons.push(`Writing extended to ${minutes.writing} min for timed exam-style practice.`) }
   if (plan.type === 'review') { reasons.push('Review day: spaced review of this week\'s errors replaces new content.') }
+  // Daily time setting (post-M10): 30, 45, 60 or 90 minutes. Blocks are scaled in proportion; the
+  // writing task itself is unchanged, so on short days it may take longer than its block.
+  const target = s.sessionMinutes ?? 60
+  if (target !== 60) {
+    const f = target / 60
+    for (const k of Object.keys(minutes) as BlockId[]) minutes[k] = Math.max(2, Math.round(minutes[k] * f))
+    const diff = target - Object.values(minutes).reduce((a, b) => a + b, 0)
+    minutes.writing = Math.max(2, minutes.writing + diff)
+    reasons.push(target < 60 ? `Your daily time is ${target} minutes, so every block is shorter. The writing task is the same; finish it even if it takes longer.` : `Your daily time is ${target} minutes, so every block has more practice time.`)
+  }
   let minWords = plan.writing.minWords
   if (mode === 'scaffold') minWords = Math.round(minWords * 0.8)
   if (mode === 'challenge') minWords = Math.round(minWords * 1.2)

@@ -35,7 +35,7 @@ function Setup() {
   const [start, setStart] = useState(rec)
   return (
     <div className="mx-auto max-w-2xl fade-in">
-      <PageHeader eyebrow="The 60-minute daily system" title="Start your 365-day writing program" sub="One structured session of about 60 minutes every day: grammar, vocabulary, transformation and translation, reading and analysis, independent writing, then feedback and correction." />
+      <PageHeader eyebrow="The daily system" title="Start your 365-day writing program" sub="One structured session every day (60 minutes by design; 30, 45 or 90 in Settings): grammar, vocabulary, transformation and translation, reading and analysis, independent writing, then feedback and correction." />
       <p className="bn -mt-3 mb-5 text-sm text-muted" lang="bn">প্রতিদিন প্রায় ৬০ মিনিটের একটি পরিকল্পিত সেশন। মাস শেষে দক্ষতা পরীক্ষা; লেভেল নির্ধারিত হয় প্রমাণিত দক্ষতায়, সময় বা পাঠ শেষ করায় নয়।</p>
       {!state.assessment && <div className="mb-4 rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">Take the <a className="font-medium text-navy hover:underline" href={href('assessment')}>baseline assessment</a> first. Monthly progress is measured against it, and it decides where you should start.</div>}
       <Section title="1. Choose your exam track (months 11–12)">

@@ -27,7 +27,7 @@ function Welcome() {
     <div className="mx-auto max-w-2xl fade-in">
       <div className="eyebrow mb-2">Welcome</div>
       <h1 className="font-display text-3xl font-semibold leading-tight md:text-4xl">One hour a day. Twelve months. Measured progress.</h1>
-      <p className="mt-3 text-muted">WritePro BD is a daily writing training system for BCS, bank and IBA candidates: a structured 60-minute session every day, monthly proficiency exams, and a level that changes only when you demonstrate improvement.</p>
+      <p className="mt-3 text-muted">WritePro BD is a daily writing training system for BCS, bank and IBA candidates: a structured daily session (30–90 minutes, your choice), monthly proficiency exams, and a level that changes only when you demonstrate improvement.</p>
       <p className="bn mt-2 text-muted" lang="bn">প্রতিদিন ৬০ মিনিট, বারো মাস, প্রমাণভিত্তিক অগ্রগতি। শুরুতে একটি মূল্যায়ন আপনার অবস্থান নির্ধারণ করবে।</p>
       <form className="card mt-6 grid gap-4 p-5" onSubmit={e => { e.preventDefault(); update(s => { s.name = name.trim() || 'Learner'; s.goal = goal }); location.hash = 'assessment' }}>
         <label className="grid gap-1.5" htmlFor="w-name"><span className="text-sm font-medium">Your name</span>
@@ -102,7 +102,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="eyebrow">{L(`Day ${p.day} of ${TOTAL_DAYS} · Month ${sp.plan.month} · ${sp.plan.phase.title}`, `দিন ${p.day}/${TOTAL_DAYS} · মাস ${sp.plan.month} · ${sp.plan.phase.bn}`)}</div>
-                <h1 className="mt-1 font-display text-[1.6rem] font-semibold leading-tight md:text-[2rem]">{L("Today's 60-minute plan", 'আজকের ৬০ মিনিটের পরিকল্পনা')}</h1>
+                <h1 className="mt-1 font-display text-[1.6rem] font-semibold leading-tight md:text-[2rem]">{L(`Today's ${state.sessionMinutes ?? 60}-minute plan`, `আজকের ${state.sessionMinutes ?? 60} মিনিটের পরিকল্পনা`)}</h1>
                 <p className="mt-1 text-muted">{sp.plan.objective}</p>{state.uiLang === 'bn' && <p className="bn mt-1 text-sm text-faint" lang="bn">আজকের লক্ষ্য (অনুশীলন ইংরেজিতে)</p>}
               </div>
               <div className="flex flex-col items-end gap-1"><Pill tone="navy">{L('Level', 'লেভেল')} {lvl.level} · {L(LEVELS[lvl.level - 1].name, LEVELS[lvl.level - 1].bn)}</Pill><span className="text-[11px] text-faint">{L(`demonstrated in your ${lvl.source}`, `প্রমাণিত: ${lvl.sourceBn}`)}</span></div>
@@ -135,7 +135,7 @@ export default function Dashboard() {
         <section className="card p-6 md:p-8">
           <div className="eyebrow">Level {lvl.level} · {LEVELS[lvl.level - 1].name} ({lvl.source})</div>
           <h1 className="mt-1 font-display text-[1.8rem] font-semibold leading-tight">Start your 365-day writing program</h1>
-          <p className="mt-2 max-w-2xl text-muted">A structured 60-minute session every day, monthly proficiency exams, and a level based only on demonstrated writing.</p>
+          <p className="mt-2 max-w-2xl text-muted">A structured daily session (30–90 minutes, your choice), monthly proficiency exams, and a level based only on demonstrated writing.</p>
           <div className="mt-4 flex flex-wrap gap-3">{!state.assessment && <a className="btn-ghost" href={href('assessment')}>Take the baseline first</a>}<a className="btn-primary px-6 py-3" href={href('program')}><Icon name="play" size={16} />Set up my program</a></div>
         </section>
       )}

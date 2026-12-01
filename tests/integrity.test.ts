@@ -133,3 +133,16 @@ test('import rejects files that are not WritePro BD exports, or come from a newe
   assert.equal(parseImport(JSON.stringify({ app: 'other', state: {} })).ok, false)
   assert.equal(parseImport(JSON.stringify({ app: 'writepro-bd', format: 99, state: { version: 1 } })).ok, false)
 })
+
+// ── Post-M10: daily session length ──
+import { sessionPlan as planFor } from '../src/engine/adaptive'
+test('daily session length scales every block and keeps the total', () => {
+  for (const m of [30, 45, 60, 90] as const) {
+    const s = defaultState(); s.sessionMinutes = m
+    s.program = { startedAt: '2026-01-01', startMonth: 1, track: 'BCS', day: 10, sessions: {}, monthly: [], weekly: [], contentVersion: CURRICULUM_VERSION }
+    const sp = planFor(s, 10)
+    const total = Object.values(sp.minutes).reduce((a, b) => a + b, 0)
+    assert.equal(total, m, `${m}: total ${total}`)
+    assert.ok(Object.values(sp.minutes).every(x => x >= 2), `${m}: a block below 2 minutes`)
+  }
+})

@@ -90,7 +90,7 @@ test('foundations are taught before the skills that depend on them', () => {
     ['m1-l12', 'm2-l09'], ['m1-l07', 'm2-l09'], ['m1-l05', 'm1-l12'], ['m1-l05', 'm1-l22'], ['m1-l09', 'm1-l10'],
     ['m1-l12', 'm1-l18'], ['m3-l01', 'm3-l02'], ['m6-l03', 'm6-l04'], ['m4-l01', 'm4-l02'], ['m4-l01', 'm5-l06'],
     ['m5-l03', 'm5-l06'], ['m5-l06', 'm5-l09'], ['m6-l01', 'm6-l06'], ['m10-l02', 'm10-l07'], ['m10-l04', 'm10-l06'], ['m8-l05', 'm10-l08'],
-    ['m1-l23', 'm2-l11'], ['m2-l14', 'm2-l05'], ['m2-l02', 'm2-l15'], ['m2-l15', 'm2-l05'], ['m1-l05', 'm1-l24'], ['m1-l12', 'm1-l25'], ['m1-l24', 'm1-l26'], ['m6-l01', 'm10-l13'], ['m10-l16', 'm10-l04'], ['m10-l15', 'm10-l05'],
+    ['m1-l23', 'm2-l11'], ['m1-l19', 'm3-l04'], ['m3-l04', 'm3-l05'], ['m3-l02', 'm3-l09'], ['m3-l06', 'm5-l09'], ['m3-l07', 'm5-l13'], ['m2-l14', 'm2-l05'], ['m2-l02', 'm2-l15'], ['m2-l15', 'm2-l05'], ['m1-l05', 'm1-l24'], ['m1-l12', 'm1-l25'], ['m1-l24', 'm1-l26'], ['m6-l01', 'm10-l13'], ['m10-l16', 'm10-l04'], ['m10-l15', 'm10-l05'],
   ]
   const first = (days: readonly DayPlan[], id: string) => days.find(d => d.type === 'learn' && d.focus && 'lesson' in d.focus && d.focus.lesson === id)?.day
   const problems: string[] = []
@@ -224,4 +224,29 @@ test('every teaching card has a correct strong example', () => {
     const errs = ruleErrors(c.strong).filter(e => e.tag !== 'runon')
     assert.deepEqual(errs.map(e => `${e.tag}: ${e.original}`), [], title)
   }
+})
+
+// ── Post-M10: vocabulary-for-writing lessons and source references ──
+test('the six vocabulary-for-writing lessons exist, are scheduled in every track, and cite valid pages', () => {
+  const ids = ['m3-l04', 'm3-l05', 'm3-l06', 'm3-l07', 'm3-l08', 'm3-l09']
+  for (const id of ids) {
+    const l = lessonById(id)!
+    assert.ok(l, id)
+    assert.ok(l.sources?.length, `${id}: no source reference`)
+    for (const r of l.sources!) {
+      const n = Number(r.unit.replace('Unit ', ''))
+      assert.ok(n >= 1 && n <= 101, `${id}: unit out of range`)
+      assert.equal(r.pages, `${6 + 2 * n}–${7 + 2 * n}`, `${id}: pages do not match the book's unit layout`)
+    }
+  }
+  for (const [t, days] of plans) {
+    const taught = new Set(days.flatMap(d => (d.focus && 'lesson' in d.focus ? [d.focus.lesson] : [])))
+    for (const id of ids) assert.ok(taught.has(id), `${t}: ${id} is not scheduled`)
+  }
+})
+
+test('where the lesson differs from the reference book, the difference is stated', () => {
+  const differs = ALL_LESSONS.flatMap(l => (l.sources ?? []).filter(r => r.relation === 'differs').map(r => ({ l, r })))
+  assert.ok(differs.some(({ l }) => l.id === 'm3-l01'), 'the "utilise" difference must be recorded on m3-l01')
+  for (const { l, r } of differs) assert.ok((r.note ?? '').length > 60, `${l.id}: a difference needs an explanation`)
 })

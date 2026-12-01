@@ -63,7 +63,12 @@ export interface Lesson {
   guided: Question[]
   independent: WriteTask[]
   test: Question[]
+  /** Where the same concept is taught in reference material (unit and pages only; nothing copied). */
+  sources?: SourceRef[]
 }
+
+/** A reference to supplemental material. relation: the lesson is consistent with the source, or differs from it (explained in note). */
+export interface SourceRef { source: string; unit: string; pages: string; relation: 'consistent' | 'differs'; note?: string }
 
 export interface Module {
   id: string
@@ -332,6 +337,8 @@ export interface UserState {
   labDone: Record<string, number>
   translationDone: Record<string, number>
   weeklyGoal: number
+  /** Post-M10: minutes per daily session (30, 45, 60 or 90). Missing = 60. */
+  sessionMinutes?: 30 | 45 | 60 | 90
   apiKey?: string
   program?: ProgramState
   itemSrs: Record<string, CardState>

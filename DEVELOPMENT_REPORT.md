@@ -287,3 +287,10 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - 48 new correct-English samples, which exposed 3 rule-engine false positives, all fixed.
 
   Tests: 116 unit/content tests and 15 browser suites.
+- **After M10 — Improvement batch 1:** `docs/POST_M10_IMPROVEMENTS.md`. Summary:
+  - six new vocabulary-for-writing lessons fill the resource report's high-priority gaps, with page references and a stated difference from the textbook;
+  - curriculum version 4, with catch-up for current learners;
+  - daily session length of 30, 45, 60 or 90 minutes;
+  - `docs/AI_ACCESS.md` answers the free-API question.
+
+  Tests: 119 unit/content tests and 16 browser suites.

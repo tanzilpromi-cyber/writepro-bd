@@ -13,8 +13,9 @@ import { today } from '../store/store'
 
 /** Bump whenever MONTH_FOCI, phases or day types change in a way that moves lessons between days.
  *  History: 1 = Release 3 order; 2 = Milestone 2 reorder (foundations first, Module 10);
- *  3 = M2 of the transformation project: eight phases by day range, spans, 11 new lessons. */
-export const CURRICULUM_VERSION = 3
+ *  3 = M2 of the transformation project: eight phases by day range, spans, 11 new lessons;
+ *  4 = six vocabulary-for-writing lessons (m3-l04 to m3-l09) placed in phases 4–6. */
+export const CURRICULUM_VERSION = 4
 
 export function sessionSnapshot(plan: DayPlan): SessionSnapshot {
   const f = plan.focus
