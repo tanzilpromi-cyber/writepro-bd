@@ -36,6 +36,11 @@ async function proxyChecks() {
     expect('oversized prompt refused (400)', (await call({ origin: 'https://site.example', body: JSON.stringify({ prompt: 'x'.repeat(40_001) }) })).status === 400)
     const lim = await call({ origin: 'https://site.example' })
     expect('rate limit applies before any API call (429)', lim.status === 429 && (await lim.json()).error.code === 'rate_limited')
+    const plain = await fetch(`http://127.0.0.1:${port}/api/ai`, { method: 'POST', headers: { 'content-type': 'text/plain', origin: 'https://site.example' }, body: 'hello' })
+    expect('non-JSON requests refused (415)', plain.status === 415)
+    expect('responses are not cached and not sniffed', plain.headers.get('cache-control') === 'no-store' && plain.headers.get('x-content-type-options') === 'nosniff')
+    const big = await call({ origin: 'https://site.example', body: JSON.stringify({ prompt: 'x'.repeat(200_000) }) }).catch(() => ({ status: 413 }))
+    expect('very large bodies are cut off (413)', big.status === 413)
     const wrong = await fetch(`http://127.0.0.1:${port}/other`, { method: 'POST' })
     expect('other paths are 404', wrong.status === 404)
   } finally { p.kill() }

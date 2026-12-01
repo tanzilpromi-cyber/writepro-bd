@@ -279,3 +279,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - growth and trend sections in the printable learner report.
 
   Tests: 107 unit/content tests and 14 browser suites.
+- **M10 — Security, accessibility, validation and final testing:** `docs/M10_COMPLETION_REPORT.md`. Summary:
+  - an automated WCAG 2.1 A/AA audit of 24 pages in both themes and at two widths; contrast, link, keyboard and skip-link fixes leave 0 violations;
+  - the AI proxy hardened (no forged IP addresses, JSON only, size cap, timeouts, headers);
+  - imports type-checked;
+  - security headers with a Content Security Policy for the website;
+  - 48 new correct-English samples, which exposed 3 rule-engine false positives, all fixed.
+
+  Tests: 116 unit/content tests and 15 browser suites.

@@ -47,7 +47,7 @@ export default function SentenceLab() {
         right={<Pill tone="navy">{doneIn('all')}/{LAB_EXERCISES.length} exercises completed</Pill>} />
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Operation">
         <button onClick={() => { setOp('all'); setSeed(s => s + 1) }} aria-pressed={op === 'all'} className={`chip ${op === 'all' ? 'border-navy bg-navy text-navy-ink' : 'hover:border-navy/50'}`}>All</button>
-        {LAB_OPS.map(o => <button key={o} onClick={() => { setOp(o); setSeed(s => s + 1) }} aria-pressed={op === o} className={`chip ${op === o ? 'border-navy bg-navy text-navy-ink' : 'hover:border-navy/50'}`}>{OP_INFO[o].label} <span className="tnum text-xs opacity-75">{doneIn(o)}/{LAB_EXERCISES.filter(x => x.op === o).length}</span></button>)}
+        {LAB_OPS.map(o => <button key={o} onClick={() => { setOp(o); setSeed(s => s + 1) }} aria-pressed={op === o} className={`chip ${op === o ? 'border-navy bg-navy text-navy-ink' : 'hover:border-navy/50'}`}>{OP_INFO[o].label} <span className="tnum text-xs">{doneIn(o)}/{LAB_EXERCISES.filter(x => x.op === o).length}</span></button>)}
       </div>
       {op !== 'all' && (
         <div className="mb-5 rounded-md border border-line bg-sunken px-4 py-3 text-sm">

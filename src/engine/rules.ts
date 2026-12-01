@@ -69,12 +69,16 @@ const baseToPast: Record<string, string> = { go: 'went', come: 'came', see: 'saw
 const pastOnlyToBase: Record<string, string> = { went: 'go', came: 'come', saw: 'see', took: 'take', gave: 'give', wrote: 'write', ate: 'eat', knew: 'know', began: 'begin', spoke: 'speak', did: 'do' }
 const AUX = '(?:is|are|was|were|has|have|had|will|would|can|could|should|must|may|might|does|do|did)'
 
+// M10: a plural noun straight after a preposition is the object of the preposition, not the subject
+// ("The effect of these policies on children depends…", "The number of students has…").
+const AFTER_PREP = /\b(of|on|for|to|with|by|from|in|among|about|between|than|at|into|over|under|against|without|like)\s+$/i
+
 const RULES: Rule[] = [
   // ── Subject–verb agreement ──
   {
     tag: 'sva', kind: 'grammar', severity: 'error',
     re: /\b(people|children|police|men|women|students|citizens|they|we|you)\s+(is|was|has)\b/gi,
-    skip: (m, text) => /\b(each|one|either|neither|none|every one)\s+of\s+(the|these|those|our|their|my|his|her)\s+$/i.test(text.slice(Math.max(0, m.index - 30), m.index)),
+    skip: (m, text) => /\b(each|one|either|neither|none|every one)\s+of\s+(the|these|those|our|their|my|his|her)\s+$/i.test(text.slice(Math.max(0, m.index - 30), m.index)) || AFTER_PREP.test(text.slice(Math.max(0, m.index - 12), m.index)),
     fix: m => `${m[1]} ${({ is: 'are', was: 'were', has: 'have' } as Record<string, string>)[m[2].toLowerCase()]}`,
     explain: m => ({
       en: `"${m[1]}" is plural, so it takes a plural verb ("${({ is: 'are', was: 'were', has: 'have' } as Record<string, string>)[m[2].toLowerCase()]}"), not "${m[2]}".`,
@@ -83,7 +87,7 @@ const RULES: Rule[] = [
   },
   {
     tag: 'sva', kind: 'grammar', severity: 'error',
-    skip: (m, text) => /\b(each|one|either|neither|none|every one)\s+of\s+(the|these|those|our|their|my|his|her)\s+$/i.test(text.slice(Math.max(0, m.index - 30), m.index)),
+    skip: (m, text) => /\b(each|one|either|neither|none|every one)\s+of\s+(the|these|those|our|their|my|his|her)\s+$/i.test(text.slice(Math.max(0, m.index - 30), m.index)) || AFTER_PREP.test(text.slice(Math.max(0, m.index - 12), m.index)),
     re: /\b(people|children|students|they|we|farmers|workers|citizens|families|teachers|many people|most people)\s+(goes|does|has|wants|makes|says|takes|gets|comes|needs|works|lives|faces|thinks|believes|depends|uses|spends|feels|knows)\b/gi,
     fix: m => `${m[1]} ${({ goes: 'go', does: 'do', has: 'have' } as Record<string, string>)[m[2].toLowerCase()] ?? m[2].replace(/ies$/, 'y').replace(/(ss|sh|ch|x|o)es$/, '$1').replace(/s$/, '')}`,
     explain: m => ({ en: `"${m[1]}" is plural, so the verb takes no -s: "${m[1]} ${({ goes: 'go', does: 'do', has: 'have' } as Record<string, string>)[m[2].toLowerCase()] ?? m[2].replace(/s$/, '')}".`, bn: `"${m[1]}" বহুবচন, তাই verb-এর সঙ্গে s/es যোগ হবে না।` }),
@@ -401,6 +405,10 @@ const RULES: Rule[] = [
       if (/^(i|we|they|he|she|it|there|this|these|those|you)$/.test(after)) return false
       // A leading dependent clause ("Even where enrolment has risen, however, …") is not a full sentence.
       if (/^\s*(even\s+)?(where|when|if|although|though|because|since|while|as|unless|after|before|once)\b/i.test(before)) return true
+      // M10: the adverb interrupts one clause ("it is not, however, unrealistic") or is followed by a
+      // subordinate clause ("These benefits are limited, however, because …"): not a comma splice.
+      if (/\b(is|are|was|were|be|been|being|not|very|so|too|more|less|also)\s*$/i.test(before)) return true
+      if (/^(because|since|although|though|when|if|unless|while|whereas|as|that|which|who|whose|so|in|on|at|for|with|by|to|from)$/.test(after)) return true
       return before.trim().split(/\s+/).filter(Boolean).length <= 2 || /ed$/.test(after) || /^(is|are|was|were|has|have|had|can|could|will|would|may|might|must|should|shall|does|do|did|remains?|seems?|appears?|depends?|requires?|varies|vary|differs?)$/.test(after)
     },
     fix: m => `; ${m[1].toLowerCase()}, `,

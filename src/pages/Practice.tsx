@@ -163,7 +163,7 @@ export default function Practice({ param }: { param?: string }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {KINDS.map(k => <a key={k} href={href('practice', 'new-' + k.toLowerCase().replace('é', 'e'))} className="btn-ghost justify-start">{k}</a>)}
         </div>
-        <p className="mt-3 text-xs text-muted">Essay and paragraph pieces start with a random topic from the banks; précis pieces include an original passage with a model answer. For a guided essay plan, start from the <a className="text-navy hover:underline" href={href('essay')}>Essay Academy</a>.</p>
+        <p className="mt-3 text-xs text-muted">Essay and paragraph pieces start with a random topic from the banks; précis pieces include an original passage with a model answer. For a guided essay plan, start from the <a className="text-navy underline" href={href('essay')}>Essay Academy</a>.</p>
         <div className="mt-3 flex flex-wrap gap-2">{PRECIS_PASSAGES.map(p => <a key={p.id} href={href('practice', 'new-precis-' + p.id)} className="chip hover:border-navy/50">Précis: {p.title} · L{p.level}</a>)}</div>
       </Section>
       <div className="mb-3 mt-8 flex flex-wrap items-center justify-between gap-3">

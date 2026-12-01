@@ -21,7 +21,19 @@ export function parseImport(text: string, keepApiKey?: string): ImportResult {
   if (data?.app !== 'writepro-bd' || typeof data.state !== 'object' || !data.state) return { ok: false, error: 'This file was not exported from WritePro BD.' }
   if ((data.format ?? 0) > EXPORT_FORMAT) return { ok: false, error: 'This file comes from a newer version of WritePro BD. Update the app first.' }
   if (data.state.version !== 1) return { ok: false, error: 'This progress file uses an unknown data version.' }
-  const state = migrate({ ...defaultState(), ...data.state, apiKey: keepApiKey } as UserState)
+  // M10: a damaged or hand-edited file must not crash the app. Each top-level field must have the
+  // same kind of value as the default (array, object, string, number, boolean); others are reset.
+  const def = defaultState() as unknown as Record<string, unknown>
+  const kind = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v)
+  const clean: Record<string, unknown> = {}
+  const reset: string[] = []
+  for (const [k, v] of Object.entries(data.state as Record<string, unknown>)) {
+    if (k === 'apiKey' || k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    if (k in def && def[k] !== undefined && def[k] !== null && kind(def[k]) !== kind(v)) { reset.push(k); continue }
+    clean[k] = v
+  }
+  const state = migrate({ ...defaultState(), ...clean, apiKey: keepApiKey } as UserState)
+  if (reset.length) console.warn(`Import: reset damaged field(s): ${reset.join(', ')}`)
   const days = Object.keys(state.program?.sessions ?? {}).length
   const summary = `${state.name || 'Unnamed learner'} · exported ${data.exportedAt ? new Date(data.exportedAt).toLocaleDateString() : 'on an unknown date'} · ${days} program day(s), ${state.docs.length} writing piece(s), ${state.program?.monthly.length ?? 0} monthly exam(s)`
   return { ok: true, state, summary }

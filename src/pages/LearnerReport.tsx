@@ -65,7 +65,7 @@ export default function LearnerReport() {
         <p className="mt-1"><b>Level {dl.level}: {LEVELS[dl.level - 1].name}</b> <span className="text-sm text-muted">— source: {dl.source}{p?.monthly.slice(-1)[0]?.provisional ? ' (provisional)' : ''}</span></p>
       </section>
 
-      <section className="card overflow-x-auto p-5">
+      <section className="card overflow-x-auto p-5" tabIndex={0} aria-label="Assessments table">
         <h2 className="mb-2 font-semibold">Assessments</h2>
         <table className="w-full min-w-[520px] text-sm">
           <thead><tr className="text-left text-muted"><th className={td}>Assessment</th><th className={td}>Date</th><th className={td}>Level</th>{SK.map(([, l]) => <th key={l} className={td}>{l}</th>)}<th className={td}>Writing marked by</th></tr></thead>

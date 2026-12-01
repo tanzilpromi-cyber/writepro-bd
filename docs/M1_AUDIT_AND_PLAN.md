@@ -122,7 +122,7 @@ Paragraph progression from 80 to 200 words; the full writing process (brainstorm
 ### M9 — Progress analytics and proficiency benchmarking (1 session) (**done**: 48 benchmark scripts, 8 task types × 6 levels; growth against the baseline measured the same way; weakness trends per 1,000 words; weekly vocabulary-level history — see `docs/M9_COMPLETION_REPORT.md`)
 Benchmark sets (task type × level); growth reports against baseline; the four vocabulary levels; weakness trends.
 
-### M10 — Security, accessibility, validation, final testing (1–2 sessions)
+### M10 — Security, accessibility, validation, final testing (1–2 sessions) (**done**: axe-core WCAG A/AA audit of 24 pages with 0 violations after fixes; skip link; proxy and import hardening; website security headers; extended evaluation set, 3 false positives fixed — see `docs/M10_COMPLETION_REPORT.md`)
 Accessibility audit and fixes (keyboard, focus, contrast, screen-reader labels, reduced motion); security review of the AI proxy; extended evaluation set (ambiguous sentences, British/American spelling, style variants); final regression; report.
 
 Every milestone ends with: tests and content validation, the regression suites, a commit, a completion report and honest limitations.

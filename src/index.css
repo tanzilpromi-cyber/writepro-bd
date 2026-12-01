@@ -9,28 +9,28 @@
   --sunken: 241 243 247;
   --ink: 17 27 46;
   --muted: 82 94 116;
-  --faint: 140 150 168;
+  --faint: 100 110 128;
   --line: 223 228 236;
   --navy: 24 46 94;
   --navy-soft: 232 237 247;
   --navy-ink: 255 255 255;
   --gold: 176 122 28;
-  --good: 21 128 82;
-  --warn: 180 110 10;
+  --good: 16 112 70;
+  --warn: 150 88 0;
   --bad: 190 46 46;
   --shadow: 17 27 46;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: 13 18 29; --surface: 20 27 42; --sunken: 27 35 53; --ink: 230 235 244; --muted: 160 171 192;
-    --faint: 112 124 147; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
+    --faint: 138 149 170; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
     --gold: 226 172 72; --good: 74 196 138; --warn: 232 170 70; --bad: 240 110 110; --shadow: 0 0 0;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: 13 18 29; --surface: 20 27 42; --sunken: 27 35 53; --ink: 230 235 244; --muted: 160 171 192;
-  --faint: 112 124 147; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
+  --faint: 138 149 170; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
   --gold: 226 172 72; --good: 74 196 138; --warn: 232 170 70; --bad: 240 110 110; --shadow: 0 0 0;
   color-scheme: dark;
 }
@@ -42,7 +42,9 @@ h1, h2, h3 { text-wrap: balance; }
 .bn, :lang(bn) .bn { font-family: "Noto Sans Bengali", "IBM Plex Sans", sans-serif; line-height: 1.85; font-size: 1.04em; letter-spacing: 0; word-spacing: 0.04em; }
 /* Bangla interface: Bengali-first font stack and more open line spacing so conjuncts and vowel signs never collide. */
 html[lang="bn"] body { font-family: "Noto Sans Bengali", "IBM Plex Sans", system-ui, sans-serif; line-height: 1.75; }
-html[lang="bn"] .eyebrow { letter-spacing: 0.02em; text-transform: none; font-size: 12px; }
+html[lang="bn"] .skip-link { position: absolute; left: 8px; top: -60px; z-index: 50; padding: 8px 12px; border-radius: 6px; background: rgb(var(--navy)); color: rgb(var(--navy-ink)); font-weight: 600; }
+.skip-link:focus { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+.eyebrow { letter-spacing: 0.02em; text-transform: none; font-size: 12px; }
 html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3 { line-height: 1.35; }
 html[lang="bn"] .font-display:not(textarea):not(input) { font-family: "Source Serif 4", "Noto Sans Bengali", Georgia, serif; }
 .tnum { font-variant-numeric: tabular-nums; }

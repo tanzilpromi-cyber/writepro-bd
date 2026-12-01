@@ -110,3 +110,21 @@ test('simple, correct English has no detected errors (not penalised for being si
 test('sample count meets the audit requirement (30+ diverse samples)', () => {
   assert.ok(CORRECT_SIMPLE.length + CORRECT_ADVANCED.length + TUNING.length + HELD_OUT.length + PAIRS.length * 2 >= 30)
 })
+
+// ── M10: extended evaluation set ──
+import { AMBIGUOUS, SPELLING_VARIANTS, STYLE_VARIANTS } from '../src/data/evalSet'
+
+test('British and American spellings are both accepted', () => {
+  const fp = SPELLING_VARIANTS.flatMap(t => errorsOf(t).map(e => `${t} → ${e.tag}: ${e.original}`))
+  assert.deepEqual(fp, [])
+})
+
+test('correct sentences in less common styles are not marked wrong', () => {
+  const fp = STYLE_VARIANTS.flatMap(t => errorsOf(t).map(e => `${t} → ${e.tag}: ${e.original}`))
+  assert.deepEqual(fp, [])
+})
+
+test('ambiguous but grammatical sentences are not marked wrong', () => {
+  const fp = AMBIGUOUS.flatMap(t => errorsOf(t).map(e => `${t} → ${e.tag}: ${e.original}`))
+  assert.deepEqual(fp, [])
+})

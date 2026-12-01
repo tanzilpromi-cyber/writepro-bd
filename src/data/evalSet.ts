@@ -97,3 +97,52 @@ export const MEANING_TEXTS = [
   'The report may show that 45 percent of students doesn\'t have internet.',
   'Karim said that the project might to finish by June.',
 ]
+
+// ── M10: extended evaluation set. All of these are correct English and must not be marked wrong. ──
+/** British and American spellings: both are correct; the checker must accept either. */
+export const SPELLING_VARIANTS = [
+  'The government should organise training for teachers.', 'The government should organize training for teachers.',
+  'The colour of the river has changed.', 'The color of the river has changed.',
+  'The programme starts in January.', 'The program starts in January.',
+  'The health centre is closed on Fridays.', 'The health center is closed on Fridays.',
+  'We need to analyse the data carefully.', 'We need to analyze the data carefully.',
+  'She travelled to Sylhet last week.', 'She traveled to Sylhet last week.',
+  'The ministry is responsible for defence.', 'The ministry is responsible for defense.',
+  'Every driver must carry a licence.', 'Every driver must carry a license.',
+  'Labour costs have risen.', 'Labor costs have risen.',
+  'The factory was fined for pollution, and the judgement was published.', 'The factory was fined for pollution, and the judgment was published.',
+]
+/** Correct sentences in less common but legitimate styles. */
+export const STYLE_VARIANTS = [
+  'Rarely have so many students applied for so few posts.',
+  'It was the flood, not the drought, that destroyed the crop.',
+  'Each candidate must bring their admit card.',
+  'The data are incomplete, but they suggest a clear trend.',
+  'The data is incomplete, but it suggests a clear trend.',
+  'And yet the problem remains unsolved.',
+  'But this is only part of the story.',
+  'The plan is ambitious; it is not, however, unrealistic.',
+  'The effect of these policies on children depends on how they are applied.',
+  'The quality of the roads in the districts is poor.',
+  'A number of students have complained.',
+  'The number of students has fallen.',
+  'Why should farmers bear the cost of a policy they did not choose?',
+  'Consider, for example, the case of Rangpur.',
+  'Had the warning come earlier, fewer people would have died.',
+  'Not until 1991 did the country hold such an election.',
+  'What matters is not the size of the budget but how it is spent.',
+  'To truly understand the problem, we must visit the villages.',
+  'It is essential that every child be vaccinated.',
+  'The committee, which met on Monday, approved the plan.',
+  'Prices rose; wages did not.',
+  'Neither the minister nor his advisers were available for comment.',
+]
+/** Structurally ambiguous but grammatical sentences. */
+export const AMBIGUOUS = [
+  'Visiting relatives can be tiring.',
+  'The officer saw the man with the binoculars.',
+  'They are cooking apples.',
+  'The bank was closed for repairs.',
+  'Students who complain often fail to improve.',
+  'The report described the problems with the new system clearly.',
+]

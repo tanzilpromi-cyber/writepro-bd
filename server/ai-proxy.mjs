@@ -13,6 +13,8 @@
 //   AI_RATE_PER_HOUR    requests per client IP per hour (default 20)
 //   AI_DAILY_CAP        requests per day for all clients together (default 500) — a cost ceiling
 //   AI_MODEL            default claude-opus-5-5
+//   TRUST_PROXY         set to 1 only behind a reverse proxy you control; then X-Forwarded-For is
+//                       used for the per-IP limit (otherwise it could be forged to dodge the limit)
 //
 // Limits of this design (stated honestly): prompts are built in the browser, so a determined
 // person could send their own prompt. The protections are the origin check, a system prompt that
@@ -28,6 +30,8 @@ const DAILY_CAP = Number(process.env.AI_DAILY_CAP ?? 500)
 const MODEL = process.env.AI_MODEL ?? 'claude-opus-5-5'
 const MAX_PROMPT_CHARS = 40_000
 const MAX_TOKENS = 16_000
+const TRUST_PROXY = process.env.TRUST_PROXY === '1'
+const AI_TIMEOUT_MS = 120_000
 
 const SYSTEM = 'You are the writing tutor inside WRITEPRO BD, an English-writing course for Bangladeshi learners preparing for BCS, bank and IBA examinations. Only help with English language learning: evaluating, explaining and giving practice on English writing, reading, grammar and vocabulary. Politely decline anything else. Follow the output format the request asks for.'
 
@@ -48,9 +52,14 @@ function allow(ip, now = Date.now()) {
   return null
 }
 
+// Forget old rate-limit entries so memory does not grow without bound.
+setInterval(() => { const now = Date.now(); for (const [ip, ts] of hits) { const keep = ts.filter(t => now - t < 3_600_000); if (keep.length) hits.set(ip, keep); else hits.delete(ip) } }, 600_000).unref()
+
 function send(res, status, body, origin) {
   res.writeHead(status, {
     'content-type': 'application/json',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
     ...(origin && origin === ORIGIN ? { 'access-control-allow-origin': ORIGIN, vary: 'Origin' } : {}),
   })
   res.end(JSON.stringify(body))
@@ -65,13 +74,14 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method !== 'POST' || !req.url?.startsWith('/api/ai')) return send(res, 404, { error: { code: 'not_found', message: 'Not found' } }, origin)
 
-  let body = ''
-  for await (const chunk of req) { body += chunk; if (body.length > MAX_PROMPT_CHARS * 2) return send(res, 413, { error: { code: 'too_large', message: 'Request too large.' } }, origin) }
+  if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: { code: 'bad_request', message: 'Send JSON.' } }, origin)
+  let body = '', bytes = 0
+  for await (const chunk of req) { bytes += chunk.length; if (bytes > MAX_PROMPT_CHARS * 4) { req.destroy(); return send(res, 413, { error: { code: 'too_large', message: 'Request too large.' } }, origin) } body += chunk }
   let prompt, maxTokens
   try { ({ prompt, maxTokens } = JSON.parse(body)) } catch { return send(res, 400, { error: { code: 'bad_request', message: 'Invalid JSON.' } }, origin) }
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > MAX_PROMPT_CHARS) return send(res, 400, { error: { code: 'bad_request', message: 'Missing or oversized prompt.' } }, origin)
 
-  const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim()
+  const ip = TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim() : String(req.socket.remoteAddress ?? '')
   const limited = allow(ip)
   if (limited) return send(res, 429, { error: { code: 'rate_limited', message: limited === 'daily_cap' ? 'The daily AI limit has been reached. Try again tomorrow.' : 'Too many AI requests. Try again later.' } }, origin)
 
@@ -82,7 +92,7 @@ const server = http.createServer(async (req, res) => {
       system: SYSTEM,
       thinking: { type: 'adaptive' },
       messages: [{ role: 'user', content: prompt }],
-    })
+    }, { signal: AbortSignal.timeout(AI_TIMEOUT_MS) })
     const msg = await stream.finalMessage()
     if (msg.stop_reason === 'refusal') return send(res, 200, { error: { code: 'refused', message: 'The request was declined.' } }, origin)
     const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('')
@@ -94,4 +104,6 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+server.requestTimeout = 150_000
+server.headersTimeout = 20_000
 server.listen(PORT, () => console.log(`AI proxy on :${PORT}`))

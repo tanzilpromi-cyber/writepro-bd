@@ -71,6 +71,8 @@ export function Layout({ page, children }: { page: Page; children: ReactNode }) 
 
   return (
     <div className="min-h-screen">
+      {/* Skip link (M10): the first Tab stop; jumps past the menu without changing the hash route. */}
+      <a href="#main-content" className="skip-link" onClick={e => { e.preventDefault(); const m = document.getElementById('main-content'); m?.focus(); m?.scrollIntoView() }}>Skip to content</a>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface px-3 pb-4 pt-5 lg:flex" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1.25rem)' }}>
         <div className="mb-6 px-2"><Brand /></div>
@@ -93,7 +95,7 @@ export function Layout({ page, children }: { page: Page; children: ReactNode }) 
           </div>
         </header>
 
-        <main className="gutter mx-auto max-w-6xl pb-28 pt-6 lg:pb-12">{children}</main>
+        <main id="main-content" tabIndex={-1} className="gutter mx-auto max-w-6xl pb-28 pt-6 outline-none lg:pb-12">{children}</main>
       </div>
 
       {/* Mobile bottom bar */}
