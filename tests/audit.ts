@@ -2,7 +2,8 @@
 import { ALL_LESSONS, MODULES } from '../src/data'
 import { VOCAB, PRECISION } from '../src/data/vocab'
 import { COLLOCATIONS } from '../src/data/program'
-import { TRANSLATIONS, LAB_ITEMS } from '../src/data/practice'
+import { TRANSLATIONS } from '../src/data/practice'
+import { LAB_EXERCISES, LAB_OPS, labStepCount } from '../src/data/sentenceLab'
 import { PASSAGES, ARGUMENTS } from '../src/data/reading'
 import { analyse } from '../src/engine/rules'
 import { buildCurriculum, PHASES, phaseFoci } from '../src/engine/curriculum'
@@ -41,7 +42,7 @@ for (const w of VOCAB) {
 const stem = (w: string) => w.toLowerCase().replace(/(ing|ed|es|s)$/, '')
 for (const c of COLLOCATIONS) { const content = c.phrase.split(' ').filter(w => w.length > 3).slice(1); const ex = c.example.toLowerCase(); if (!(content.length ? content : c.phrase.split(' ').slice(0, 1)).every(w => ex.includes(stem(w)))) out.push(`COLLOC-EX ${c.phrase}`) }
 for (const t of TRANSLATIONS) { const x = errs(t.right[0]); if (x.length) out.push(`TR-FLAG ${t.id}: ${t.right[0]} -> ${x.map(i => i.original)}`) }
-for (const l of LAB_ITEMS) { const x = errs(l.model); if (x.length) out.push(`LAB-FLAG ${l.id}: ${x.map(i => i.original)}`) }
+for (const l of LAB_EXERCISES) for (const st of l.stages) { const x = errs(st.model); if (x.length) out.push(`LAB-FLAG ${l.id}: ${x.map(i => i.original)}`) }
 for (const p of PASSAGES) { const x = errs(p.text); if (x.length) out.push(`PASSAGE-FLAG ${p.id}: ${x.map(i => i.tag + ':' + i.original)}`) }
 // 5. Units without teaching content
 const unitTitles = new Set<string>()
@@ -61,5 +62,6 @@ const tally = (p: string) => out.filter(o => o.startsWith(p)).length
 for (const p of ['STRUCT', 'SHALLOW', 'MODEL-FLAG', 'ACCEPT-FLAG', 'MCQ-ANSWER-FLAG', 'MCQ-INDEX', 'MCQ-DUP-OPT', 'NO-BN', 'TERSE-BN', 'DUP-Q', 'VOCAB-EX', 'VOCAB-FLAG', 'COLLOC-EX', 'TR-FLAG', 'LAB-FLAG', 'PASSAGE-FLAG', 'UNIT-NO-TEACH']) console.log(p.padEnd(16), tally(p))
 console.log('lessons', ALL_LESSONS.length, 'modules', MODULES.length, 'questions', qs.length, 'vocab', VOCAB.length, 'collocations', COLLOCATIONS.length, 'precision', PRECISION.length, 'passages', PASSAGES.length, 'arguments', ARGUMENTS.length)
 console.log('units', units, 'learn days', learn.length, 'unit learn days without teaching', unitLearnDays)
+console.log('lab exercises', LAB_EXERCISES.length, 'steps', labStepCount(), 'by operation', LAB_OPS.map(o => `${o} ${LAB_EXERCISES.filter(x => x.op === o).length}`).join(', '))
 console.log('vocab by level', [1, 2, 3, 4, 5, 6].map(l => VOCAB.filter(w => w.level === l).length).join('/'))
 console.log('concepts missing from lesson titles/objectives:', missing.join(', '))

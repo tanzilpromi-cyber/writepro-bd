@@ -9,6 +9,7 @@ import { SentenceClinic, clinicItems } from '../components/SentenceClinic'
 import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { sessionSnapshot } from '../engine/versioning'
 import { useAiAvailable } from '../components/AiAssist'
+import { LabExerciseCard } from '../components/LabExerciseCard'
 import { WordCard } from './Vocab'
 import { lessonById } from '../data'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
@@ -240,7 +241,6 @@ function TransformBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   const c = useMemo(() => transformContent(state, sp), [sp.plan.day]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = [c.trainer && 'trainer', c.lab && 'lab', c.translation && 'translation', ...c.fixes.map(f => f.id)].filter(Boolean) as string[]
   const [done, setDone] = useState<Record<string, boolean>>({})
-  const [lab, setLab] = useState(''); const [labShown, setLabShown] = useState(false)
   const [tr, setTr] = useState(''); const [trRes, setTrRes] = useState<string | null>(null)
   function mark(key: string, ok: boolean, words = 0) {
     const n = { ...done, [key]: true }; setDone(n)
@@ -250,13 +250,8 @@ function TransformBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
     <div className="grid gap-4">
       {c.trainer && <Section title="Bangla → English word order"><ChipTrainer item={c.trainer} onDone={ok => mark('trainer', ok)} /></Section>}
       {c.lab && (
-        <Section title={<span className="flex items-center gap-2"><Pill tone="navy">{c.lab.mode}</Pill>Sentence transformation</span>}>
-          <p className="rounded-md bg-sunken px-3 py-2 font-display text-lg italic">{c.lab.source}</p>
-          <p className="mt-2 text-sm">{c.lab.task}</p>
-          <textarea id="t-lab" className="input mt-2 font-display" rows={2} value={lab} onChange={e => setLab(e.target.value)} />
-          <button className="btn-ghost mt-2" disabled={wordCount(lab) < 3 || labShown} onClick={() => { setLabShown(true); const errs = analyse(lab).issues.filter(i => i.severity === 'error' && i.tag !== 'punctuation').length; mark('lab', errs === 0 && c.lab!.signals.some(sg => lab.toLowerCase().includes(sg.toLowerCase())), wordCount(lab)) }}>Compare</button>
-          {labShown && <div className="fade-in mt-3 rounded-md border border-navy/25 bg-navy-soft/40 p-3 text-sm"><p className="font-display text-base">{c.lab.model}</p><p className="mt-1">{c.lab.why.en}</p><BnNote text={c.lab.why.bn} /></div>}
-        </Section>
+        <div><h3 className="mb-2 font-semibold">Sentence engineering</h3>
+          <LabExerciseCard ex={c.lab} inSession onComplete={(ok, w) => mark('lab', ok, w)} /></div>
       )}
       {c.translation && (
         <Section title="Translation">

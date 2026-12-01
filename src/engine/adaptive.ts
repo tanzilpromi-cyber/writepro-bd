@@ -3,7 +3,8 @@
 import type { BlockId, CardState, LevelNum, Question, SessionRecord, UserState } from '../types'
 import { ALL_LESSONS, lessonById } from '../data'
 import { COLLOCATIONS } from '../data/program'
-import { LAB_ITEMS, TRANSLATIONS } from '../data/practice'
+import { TRANSLATIONS } from '../data/practice'
+import { LAB_EXERCISES, type LabOp } from '../data/sentenceLab'
 import { lessonForTag } from './coach'
 import { mastery, TAG_LESSON as M_TAG_LESSON } from './mastery'
 import { scoredFeedback } from './scoring'
@@ -220,17 +221,33 @@ export function vocabContent(s: UserState, sp: SessionPlan): VocabContent {
   return { due, fresh, colDue, colNew, apply: applicationItems([...fresh, ...due].slice(0, 3), [...colNew, ...colDue].slice(0, 2)) }
 }
 
-export function transformContent(_s: UserState, sp: SessionPlan) {
+/** Lab operations practised in each phase (M3). Phase 1 uses the word-order trainer instead; exam phases mix everything. */
+export const PHASE_LAB_OPS: Record<string, LabOp[]> = {
+  sentence: ['combine', 'clause', 'transform', 'voice', 'expand'],
+  paragraph: ['expand', 'precision', 'redundancy', 'compress', 'combine'],
+  reading: ['paraphrase', 'compress', 'precision', 'clause'],
+  composition: ['formalize', 'paraphrase', 'natural', 'precision', 'expand'],
+}
+/** The day's lab exercise: phase-appropriate, within reach of the stage, not yet completed if possible. */
+export function labForDay(s: UserState, phaseKey: string, stage: number, idx: number) {
+  const ops = PHASE_LAB_OPS[phaseKey]
+  const all = LAB_EXERCISES.filter(x => !ops || ops.includes(x.op))
+  const near = all.filter(x => x.level <= stage + 1)
+  const pool = (near.length ? near : all).slice().sort((a, b) => a.level - b.level || a.id.localeCompare(b.id))
+  for (let k = 0; k < pool.length; k++) { const x = pool[(idx + k) % pool.length]; if (!s.labDone[x.id]) return x }
+  return pool[idx % pool.length]
+}
+
+export function transformContent(s: UserState, sp: SessionPlan) {
   const { plan } = sp
   const learnIdx = Math.max(0, plan.day - 1)
   const lvl = plan.phase.stage
-  const labs = [...LAB_ITEMS].sort((a, b) => a.level - b.level)
   const trs = [...TRANSLATIONS].sort((a, b) => a.level - b.level)
   const fixes = pool().filter(x => x.q.kind === 'fix' && x.q.tag && FIX_TAGS.includes(x.q.tag) && Math.abs(x.level - lvl) <= 2).map(x => x.q)
   const usesTrainer = plan.month <= 2
   return {
     trainer: usesTrainer ? trs.filter(x => x.level <= 2)[learnIdx % trs.filter(x => x.level <= 2).length] : undefined,
-    lab: usesTrainer ? undefined : labs[learnIdx % labs.length],
+    lab: usesTrainer ? undefined : labForDay(s, plan.phase.key, lvl, learnIdx),
     translation: usesTrainer ? trs.filter(x => x.level <= 2)[(learnIdx + 3) % trs.filter(x => x.level <= 2).length] : trs[(learnIdx * 3) % trs.length],
     fixes: [fixes[(learnIdx * 2) % fixes.length], fixes[(learnIdx * 2 + 1) % fixes.length]].filter(Boolean),
   }
