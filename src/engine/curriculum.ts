@@ -138,7 +138,7 @@ function writingFor(day: number, month: number, dow: number, type: DayPlan['type
       6: [`Exam conditions: write a timed answer (300–350 words) on ${topic}. Plan briefly, then write and check.`, 290, 30, 'Essay'],
     }
     const [prompt, minWords, minutes, coachKind] = spec[stage]
-    return { stage, kind: 'Exam', prompt: `Weekly writing assessment: ${prompt}`, requirement: 'Assessment conditions: no hints, timed, scored on the course rubric.', minWords, minutes, hints: [], coachKind }
+    return { stage, kind: 'Exam', prompt: `Weekly writing assessment: ${prompt}`, requirement: 'Assessment conditions: no hints, timed, marked against the course rubric (by AI, or by you when AI is unavailable).', minWords, minutes, hints: [], coachKind }
   }
   if (type === 'consolidate') return { stage, kind: stage >= 4 ? 'Essay' : stage === 3 ? 'Paragraph' : 'Connected', prompt: `Month ${month} consolidation: write on "${CONNECTED_THEMES[(month * 7) % CONNECTED_THEMES.length]}" using as many of this month's skills as you can.`, requirement: 'Show this month\'s structures and vocabulary accurately.', minWords: [0, 50, 80, 120, 220, 170, 280][stage], minutes: 15, hints: ['List three skills from this month before writing.', 'Plan your first and last sentence.', 'Check your personal error list at the end.'], coachKind: stage >= 4 ? 'Essay' : 'Paragraph' }
 

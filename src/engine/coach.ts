@@ -31,8 +31,12 @@ export interface CoachError {
 export interface CoachResult {
   engine: 'rule' | 'ai'
   engineNote: string
-  overall: number
-  categories: Record<CategoryKey, number>
+  /** Overall score out of 100 — only from AI evaluation. The rule engine never produces one. */
+  overall: number | null
+  /** Criterion scores — only from AI evaluation; empty for the rule engine. */
+  categories: Partial<Record<CategoryKey, number>>
+  /** What the rule engine actually detected (both engines fill it for comparison). */
+  detected: { errors: number; per100: number; words: number }
   original: string
   corrected: string
   improved: string
@@ -49,34 +53,14 @@ const clamp = (n: number, lo = 0, hi = 100) => Math.round(Math.max(lo, Math.min(
 
 // ───────────── Rule engine ─────────────
 
-function scoreRule(a: Analysis, kind: WritingKind): Record<CategoryKey, number> {
-  const per100 = (n: number) => (a.words ? (n / a.words) * 100 : 0)
-  const err = (k: IssueKind) => a.issues.filter(i => i.severity === 'error' && i.kind === k).length
-  const grammarErr = per100(err('grammar'))
-  const essayLike = kind === 'Essay' || kind === 'Report'
-  const grammar = clamp(98 - grammarErr * 11, 25)
-  // Plain-but-correct vocabulary sits in the 60s–70s; it is never punished for being simple. The engine
-  // cannot tell whether academic words are used precisely, so their count earns only a small bonus.
-  const inflated = a.issues.filter(i => i.tag === 'inflated').length
-  const vocabulary = clamp(62 + Math.min(8, a.academic.length * 1.2) + (a.ttr - 0.45) * 40 - per100(err('vocabulary')) * 8 - Math.max(0, per100(a.vague) - 4) * 2 - inflated * 4, 35, 95)
-  const lenScore = a.avgLen < 8 ? 55 : a.avgLen < 12 ? 68 : a.avgLen <= 24 ? 82 : a.avgLen <= 30 ? 70 : 58
-  const structure = clamp(lenScore + Math.min(12, a.lenStd * 1.6) + Math.min(10, a.complexShare * 18) - per100(err('structure')) * 10, 30, 95)
-  const clarity = clamp(88 - a.longSentences.length * 6 - Math.max(0, per100(a.passive) - 3) * 3 - Math.max(0, per100(a.vague) - 4) * 2 - grammarErr * 3, 35, 95)
-  const expectedParas = a.words > 250 ? 4 : a.words > 150 ? 3 : 1
-  const organization = clamp(kind === 'Paragraph' || kind === 'Précis' || kind === 'Translation'
-    ? (a.paragraphs <= 2 ? 80 : 65) + (a.sentences >= 5 ? 8 : 0)
-    : 50 + Math.min(30, (a.paragraphs / expectedParas) * 30) + (a.transitions.some(t => ['in conclusion', 'to sum up', 'in short'].includes(t)) ? 10 : 0), 35, 95)
-  const cohesion = clamp(52 + Math.min(30, a.transitions.length * 5) + (a.words > 80 && a.transitions.length === 0 ? -10 : 0), 35, 95)
-  const coherence = clamp((organization + cohesion + clarity) / 3, 35, 95)
-  const argument = clamp(essayLike || kind === 'Free'
-    ? 45 + Math.min(18, a.reasoning * 3.5) + Math.min(15, a.examples * 6) + Math.min(12, a.evidence * 3) + Math.min(10, a.counter * 4)
-    : 60 + Math.min(20, a.reasoning * 4) + Math.min(10, a.examples * 5), 35, 95)
-  const cliches = a.issues.filter(i => i.tag === 'cliche').length
-  const formality = clamp(92 - a.issues.filter(i => i.tag === 'formality').length * 5 - a.issues.filter(i => i.tag === 'word-choice').length * 3 - cliches * 4, 40, 98)
-  // The rule engine cannot judge meaning, so its overall score is capped at 85 (see engineNote).
-  const effectiveness = clamp(grammar * 0.3 + vocabulary * 0.1 + structure * 0.12 + clarity * 0.1 + coherence * 0.1 + cohesion * 0.08 + argument * 0.12 + organization * 0.05 + formality * 0.03 - cliches * 3, 0, 85)
-  return { grammar, vocabulary, structure, clarity, coherence, cohesion, argument, organization, formality, effectiveness }
-}
+// The rule engine deliberately produces no proficiency scores. Earlier versions turned sentence
+// length, counts of academic words, paragraphs and linking words into criterion scores; those
+// features do not measure writing quality, so they are no longer reported as scores (M1-R).
+export const NOT_ASSESSED_BY_RULES: [CategoryKey, string][] = [
+  ['vocabulary', 'Vocabulary precision and naturalness'], ['structure', 'Sentence control and variety'], ['clarity', 'Clarity'],
+  ['coherence', 'Coherence'], ['cohesion', 'Cohesion'], ['organization', 'Organisation'], ['argument', 'Argument and evidence'],
+  ['formality', 'Register'], ['effectiveness', 'Task completion and overall quality'],
+]
 
 const TAG_TO_LESSON: Record<string, { area: string; lesson: string; detail: Bi }> = {
   sva: { area: 'Subject–verb agreement', lesson: 'm1-l07', detail: { en: 'Match every verb to its subject: singular subject + singular verb.', bn: 'প্রতিটি verb-কে তার subject-এর সঙ্গে মেলান: একবচন subject হলে একবচন verb।' } },
@@ -117,7 +101,6 @@ const UPGRADES: [RegExp, string, Bi][] = [
 
 export function ruleEvaluate(text: string, kind: WritingKind): CoachResult {
   const a = analyse(text)
-  const categories = scoreRule(a, kind)
   const corrected = applyFixes(text, a.issues, i => i.severity === 'error')
   let improved = applyFixes(text, a.issues, () => true)
   for (const [re, to] of UPGRADES.slice(0, 5)) improved = improved.replace(re, m => (m[0] === m[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to))
@@ -162,17 +145,18 @@ export function ruleEvaluate(text: string, kind: WritingKind): CoachResult {
   if (kind === 'Essay' && a.words > 180 && a.paragraphs < 3) ranked.push('organization')
   const weaknesses = [...new Set(ranked)].filter(t => TAG_TO_LESSON[t]).slice(0, 3).map(t => ({ area: TAG_TO_LESSON[t].area, detail: TAG_TO_LESSON[t].detail, lessonTag: TAG_TO_LESSON[t].lesson }))
 
+  // Observations only: things the engine can actually see. No praise for long or "academic" words.
+  const errCount = a.issues.filter(i => i.severity === 'error').length
   const strengths: string[] = []
-  if (categories.grammar >= 85) strengths.push('Few grammatical errors were detected.')
-  if (a.transitions.length >= 4) strengths.push(`Good use of linking words (${a.transitions.slice(0, 4).join(', ')}).`)
-  if (a.complexShare >= 0.35) strengths.push('A healthy share of complex sentences.')
-  if (a.examples + a.evidence >= 2) strengths.push('You support points with examples or evidence.')
-  if (a.academic.length >= 5) strengths.push(`Precise formal vocabulary (${a.academic.slice(0, 4).join(', ')}).`)
+  if (a.words >= 40 && errCount === 0) strengths.push('No errors of the kinds the rule engine checks were found.')
+  if (a.transitions.length >= 3) strengths.push(`You signal links between ideas (${a.transitions.slice(0, 4).join(', ')}).`)
+  if (a.examples + a.evidence >= 2) strengths.push('You introduce examples or evidence.')
 
   return {
     engine: 'rule',
-    engineNote: 'Rule-based engine: checks common grammar patterns and measures text features (sentence length, linking words, examples, paragraphing). It cannot understand your meaning or judge how convincing your argument is, so treat the argument and coherence scores as rough indicators only, and its overall score is capped at 85. For full, rubric-based feedback, use AI evaluation.',
-    overall: categories.effectiveness, categories, original: text, corrected, improved,
+    engineNote: 'Rule-based check (not AI). It finds common, detectable errors — agreement, verb forms, articles, prepositions, punctuation and frequent Bangladeshi-English patterns — and shows how to fix them. It cannot understand meaning, so it gives no score for vocabulary, organisation, argument or overall quality. It also misses some errors. For a scored evaluation, use AI, or mark your writing yourself against the rubric and the sample answers.',
+    overall: null, categories: {}, detected: { errors: errCount, per100: a.words ? Math.round((errCount / a.words) * 1000) / 10 : 0, words: a.words },
+    original: text, corrected, improved,
     improvedNote: 'Corrections plus a few safe formal-tone substitutions. The rule engine does not rewrite your ideas; AI evaluation produces a fully polished version.',
     errors, vocabulary, sentences, weaknesses, strengths,
     stats: { words: a.words, sentences: a.sentences, paragraphs: a.paragraphs, avgLen: a.avgLen, complexShare: a.complexShare, transitions: a.transitions, academic: a.academic },
@@ -206,7 +190,7 @@ Rules:
 - Score what is on the page: do not raise scores for length, ambition or effort, and do not lower them for simplicity when the task is answered clearly and correctly.
 - "corrected" must fix only real errors and keep the learner's own words and meaning, changing as few words as possible.
 - "improved" is a polished, natural, exam-appropriate version that keeps the learner's ideas.
-- Explain WHY each error is wrong in simple terms; in \"bn\" use simple, natural, standard Bangla (not machine-like), keeping English grammar terms like subject or verb in English.
+- Explain WHY each error is wrong in simple terms; in "bn" use simple, natural, standard Bangla (not machine-like), keeping English grammar terms like subject or verb in English.
 - Watch for Bangla-influenced errors (direct translation, word order, articles, "discuss about", "informations", "although…but").
 - Scores are integers 0–100 on the rubric below. Judge the writing against the task and the expected stage; do not inflate scores for effort.
 ${rubricForPrompt()}
@@ -243,6 +227,11 @@ function parseJson(text: string): RawAi {
   return JSON.parse(body)
 }
 
+function ruleDetected(text: string) {
+  const a = analyse(text); const n = a.issues.filter(i => i.severity === 'error').length
+  return { errors: n, per100: a.words ? Math.round((n / a.words) * 1000) / 10 : 0, words: a.words }
+}
+
 function normaliseAi(raw: RawAi, text: string, via: string): CoachResult {
   const cats = {} as Record<CategoryKey, number>
   for (const [k] of CATEGORIES) cats[k] = clamp(Number(raw.categories?.[k] ?? 0))
@@ -250,7 +239,7 @@ function normaliseAi(raw: RawAi, text: string, via: string): CoachResult {
   const bi = (v: unknown): Bi => (v && typeof v === 'object' ? { en: str((v as Bi).en), bn: str((v as Bi).bn) || undefined } : { en: str(v) })
   return {
     engine: 'ai', engineNote: `AI evaluation by Claude (${via}). AI feedback is usually accurate but can occasionally be wrong; if an explanation seems doubtful, check it against the relevant lesson.`,
-    overall: clamp(Number(raw.overall ?? cats.effectiveness)), categories: cats, original: text,
+    overall: clamp(Number(raw.overall ?? cats.effectiveness)), categories: cats, original: text, detected: ruleDetected(text),
     corrected: str(raw.corrected) || text, improved: str(raw.improved) || text, improvedNote: 'A polished version that keeps your ideas. Study the differences; do not memorise it.',
     errors: (raw.errors ?? []).map(e => { const x = e as CoachError & { corrected_sentence?: string; improved_sentence?: string }; return { kind: (['grammar', 'vocabulary', 'structure', 'style'].includes(e.kind) ? e.kind : 'grammar') as IssueKind, severity: e.severity === 'suggestion' ? 'suggestion' : 'error', original: str(e.original), correction: str(e.correction) || undefined, explain: bi(e.explain), tag: str(e.tag) || 'other', sentence: str(x.sentence) || undefined, correctedSentence: str(x.corrected_sentence) || undefined, improvedSentence: str(x.improved_sentence) || undefined } }),
     vocabulary: (raw.vocabulary ?? []).map(v => ({ from: str(v.from), to: str(v.to), note: bi(v.note) })),

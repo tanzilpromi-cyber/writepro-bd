@@ -49,20 +49,20 @@ export default function Coach() {
     setResult(r); setBusy(false)
     const final = r
     update(s => {
-      s.feedback.push({ id: uid(), at: new Date().toISOString(), engine: final.engine, words, overall: final.overall, categories: final.categories, errorTags: final.errors.filter(e => e.severity === 'error').map(e => e.tag) })
+      s.feedback.push({ id: uid(), at: new Date().toISOString(), engine: final.engine, words, overall: final.overall, categories: final.categories as Record<string, number>, errorsPer100: final.detected.per100, errorTags: final.errors.filter(e => e.severity === 'error').map(e => e.tag) })
       if (s.feedback.length > 200) s.feedback = s.feedback.slice(-200)
       for (const e of final.errors) if (e.severity === 'error' && e.tag !== 'other') s.mistakeTags[e.tag] = (s.mistakeTags[e.tag] ?? 0) + 1
       recordWritingErrors(s, final.errors.filter(e => e.severity === 'error').map(e => e.tag))
       if (!docId) logWords(s, words)
       const doc = docId ? s.docs.find(d => d.id === docId) : undefined
-      if (doc) { doc.score = final.overall; if (!doc.firstDraft) doc.firstDraft = text }
+      if (doc) { if (final.engine === 'ai' && final.overall !== null) { doc.score = final.overall; doc.scoreBy = 'ai' } if (!doc.firstDraft) doc.firstDraft = text }
     })
     setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   return (
     <div className="fade-in">
-      <PageHeader eyebrow="Feedback" title={t('coach')} sub="Submit any English writing. You get a score out of 100 across ten categories, a corrected version that keeps your meaning, a polished version, and an explanation of every important mistake, so that you improve rather than just copy."
+      <PageHeader eyebrow="Feedback" title={t('coach')} sub="Submit any English writing. You get a corrected version that keeps your meaning, an explanation of every important mistake, and sentences to fix yourself. With AI, you also get a rubric score and a polished version; without AI, the check finds detectable errors and gives no score."
         right={ai.checking ? <Pill>Checking AI…</Pill> : ai.available ? <Pill tone="navy"><Icon name="sparkle" size={13} />AI available ({ai.via})</Pill> : <Pill tone="warn">Rule-based mode</Pill>} />
 
       {!ai.checking && !ai.available && (
@@ -93,7 +93,7 @@ export default function Coach() {
       {note && <div className="mt-5 rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{note}</div>}
       <div ref={resRef} className="mt-6 scroll-mt-20">{result && <>
         {clinicItems(result).length > 0 && <section className="card mb-6 p-5"><h2 className="mb-1 font-display text-lg font-semibold">Sentence clinic: fix it yourself first</h2><SentenceClinic r={result} /></section>}
-        {clinicItems(result).length > 0 ? <details className="card p-4"><summary className="cursor-pointer font-medium">Full report: scores, corrected and improved text (open after the clinic)</summary><div className="mt-4"><FeedbackReport r={result} /></div></details> : <FeedbackReport r={result} />}</>}</div>
+        {clinicItems(result).length > 0 ? <details className="card p-4"><summary className="cursor-pointer font-medium">Full report: corrected and improved text, error analysis (open after the clinic)</summary><div className="mt-4"><FeedbackReport r={result} /></div></details> : <FeedbackReport r={result} />}</>}</div>
     </div>
   )
 }

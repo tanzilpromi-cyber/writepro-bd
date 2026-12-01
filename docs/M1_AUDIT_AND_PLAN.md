@@ -87,7 +87,7 @@ These are honest estimates. All AI-written content needs teacher review before i
 
 The milestone numbers follow your list. The P0 fixes are pulled into a short **M1-R (remediation)** step first, because M2–M9 depend on honest scores and safe data.
 
-### M1-R — Integrity fixes (next, 1 session)
+### M1-R — Integrity fixes (**done** — see `docs/M1R_COMPLETION_REPORT.md`)
 1. **Honest fallback scoring (P0-1).** Without AI, the rule engine reports only detected errors (with an error rate per 100 words) and objective item scores. Criteria that need understanding (organisation, argument, cohesion, vocabulary precision, task completion) show "not assessed without AI", not a number. Levels come only from objective sections plus AI-marked writing. A monthly exam taken without AI gives a **provisional** level until the writing is marked, either by AI later or by self-marking against the rubric and benchmark answers, clearly labelled.
 2. **Open reading answers (P0-2).** Compare with a model answer plus a short self-check list; AI-judged when available. Length is never used as correctness.
 3. **Content versioning (P0-3).** Add `contentVersion` to the curriculum and pin it in each learner's program state. Existing learners keep their current sequence for days already done; future days come from the new version, with lessons already taught and mastered not repeated. Migration with tests on saved states.

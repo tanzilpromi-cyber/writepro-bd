@@ -5,7 +5,7 @@
 //   2. recall on common learner errors — reported separately for the TUNING set (rules were
 //      written for these) and a HELD-OUT set (written afterwards, never used to tune rules),
 //   3. meaning preservation: the corrected text changes only the error, not facts or names,
-//   4. no reward for inflated vocabulary.
+//   4. no reward for inflated vocabulary (and, since M1-R, no rule-engine scores at all).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ruleEvaluate } from '../src/engine/coach'
@@ -172,19 +172,25 @@ const PAIRS: [plain: string, inflated: string][] = [
   ['Education is essential for the development of the country. It gives people useful skills and helps them get better jobs.', 'Education is of paramount significance for the facilitation of national development. It confers competencies upon individuals and facilitates their acquisition of superior employment.'],
 ]
 
-test('inflated vocabulary is never scored above plain, precise English', () => {
-  for (const [plain, inflated] of PAIRS) {
-    const p = ruleEvaluate(plain, 'Free'), x = ruleEvaluate(inflated, 'Free')
-    assert.ok(x.overall <= p.overall, `overall: inflated ${x.overall} > plain ${p.overall} — "${inflated.slice(0, 40)}…"`)
-    assert.ok(x.categories.vocabulary <= p.categories.vocabulary, `vocabulary: inflated ${x.categories.vocabulary} > plain ${p.categories.vocabulary}`)
+test('the rule engine never produces a proficiency score (M1-R): no overall, no criterion scores', () => {
+  for (const t of [...CORRECT_SIMPLE, ...CORRECT_ADVANCED, ...TUNING.map(c => c[0]), ...PAIRS.flat()]) {
+    const r = ruleEvaluate(t, 'Essay')
+    assert.equal(r.overall, null, t)
+    assert.deepEqual(r.categories, {}, t)
+    assert.equal(typeof r.detected.errors, 'number')
   }
 })
 
-test('simple, correct English is scored fairly (not penalised for being simple)', () => {
-  for (const t of CORRECT_SIMPLE) {
-    const r = ruleEvaluate(t, 'Free')
-    assert.ok(r.categories.grammar >= 90, `grammar ${r.categories.grammar} for "${t}"`)
+test('inflated vocabulary is flagged as a suggestion and never rewarded', () => {
+  for (const [plain, inflated] of PAIRS) {
+    const p = ruleEvaluate(plain, 'Free'), x = ruleEvaluate(inflated, 'Free')
+    assert.ok(x.errors.some(e => e.tag === 'inflated' && e.severity === 'suggestion'), `no inflated-word suggestion for "${inflated.slice(0, 40)}…"`)
+    assert.ok(!p.errors.some(e => e.tag === 'inflated'), `plain text wrongly flagged: "${plain.slice(0, 40)}…"`)
   }
+})
+
+test('simple, correct English has no detected errors (not penalised for being simple)', () => {
+  for (const t of CORRECT_SIMPLE) assert.equal(ruleEvaluate(t, 'Free').detected.errors, 0, t)
 })
 
 test('sample count meets the audit requirement (30+ diverse samples)', () => {

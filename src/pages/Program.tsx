@@ -10,7 +10,8 @@ import { useAiAvailable } from '../components/AiAssist'
 import { LEVELS } from '../data/assessment'
 import { PHASES, TOTAL_DAYS, buildCurriculum, lastDayOfMonth, monthOfDay } from '../engine/curriculum'
 import { canAdvance, demonstratedLevel, profile, recommendedStartMonth, specializationUnlocked } from '../engine/adaptive'
-import { baselineComplexity, buildMonthlyExam, examPassage, scoreMonthly } from '../engine/monthly'
+import { applySelfMarkToMonthly, baselineComplexity, buildMonthlyExam, examPassage, scoreMonthly } from '../engine/monthly'
+import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { aiErrorMessage, aiEvaluate, ruleEvaluate, type CoachResult } from '../engine/coach'
 import { retention } from '../engine/learning'
 import type { LevelNum, MonthlyResult, SkillScores, Track } from '../types'
@@ -111,8 +112,9 @@ function Overview() {
 
       <Section title={L('Weekly writing assessments', 'সাপ্তাহিক লেখার মূল্যায়ন')} right={<span className="text-xs text-muted">{L('Every 7th day, timed, no hints', 'প্রতি ৭ম দিন, সময়বদ্ধ, ইঙ্গিত ছাড়া')}</span>}>
         {p.weekly.length ? (<>
-          <LineChart points={p.weekly.slice(-12).map(w => ({ label: `W${w.week}`, value: w.score }))} />
-          <ul className="mt-3 grid grid-cols-1 gap-1 text-sm">{p.weekly.slice(-4).reverse().map(w => <li key={w.week} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L('Week', 'সপ্তাহ')} {w.week}: {w.prompt.replace('Weekly writing assessment: ', '')}</span><span className="shrink-0 tnum">{w.score} · {w.engine === 'ai' ? 'AI' : L('rule est.', 'নিয়মভিত্তিক')}</span></li>)}</ul>
+          <LineChart points={p.weekly.slice(-12).map(w => ({ label: `W${w.week}`, value: w.engine === 'ai' ? w.score : w.selfScore ?? null }))} />
+          <p className="mt-1 text-xs text-muted">{L('AI-marked scores, or your self-assessed score where AI was unavailable. Unmarked weeks are left blank.', 'AI-মূল্যায়িত নম্বর, বা AI না থাকলে আপনার স্ব-মূল্যায়ন। মূল্যায়নহীন সপ্তাহ ফাঁকা থাকে।')}</p>
+          <ul className="mt-3 grid grid-cols-1 gap-1 text-sm">{p.weekly.slice(-4).reverse().map(w => <li key={w.week} className="flex justify-between gap-3"><span className="min-w-0 truncate">{L('Week', 'সপ্তাহ')} {w.week}: {w.prompt.replace('Weekly writing assessment: ', '')}</span><span className="shrink-0 tnum">{w.engine === 'ai' ? `${w.score} · AI` : w.selfScore !== undefined ? `${w.selfScore} · ${L('self', 'স্ব')}` : L('not marked', 'মূল্যায়ন হয়নি')}</span></li>)}</ul>
         </>) : <p className="text-sm text-muted">{L('Your first weekly assessment is on the next 7th day of the program. Scores use the same rubric every week, so the trend is comparable.', 'প্রথম সাপ্তাহিক মূল্যায়ন প্রোগ্রামের পরবর্তী ৭ম দিনে। প্রতি সপ্তাহে একই রুব্রিক ব্যবহৃত হয়, তাই অগ্রগতি তুলনাযোগ্য।')}</p>}
       </Section>
 
@@ -170,7 +172,7 @@ function ExamRunner({ month }: { month: number }) {
     submitted.current = true; setBusy(true); setNote('')
     let r: CoachResult | null = null
     const kind = exam.writing.kind === 'Free' ? 'Free' : exam.writing.kind
-    if (ai.available && wordCount(text) >= 5) { try { r = await aiEvaluate(text, kind, { task: exam.writing.prompt, bangla: state.support !== 'advanced', apiKey: state.apiKey }) } catch (e) { setNote(aiErrorMessage(e)) } }
+    if (ai.available && wordCount(text) >= 5) { try { r = await aiEvaluate(text, kind, { task: `${exam.writing.prompt} (Word guidance: at least ${exam.writing.minWords} words. Judge task completion, including length, as part of the overall score.)`, bangla: state.support !== 'advanced', apiKey: state.apiKey }) } catch (e) { setNote(aiErrorMessage(e)) } }
     if (!r) r = ruleEvaluate(text || '.', kind)
     const result = scoreMonthly(state, exam, answers, Object.values(readOk).filter(Boolean).length, r, text)
     setEv(r); setBusy(false)
@@ -186,7 +188,7 @@ function ExamRunner({ month }: { month: number }) {
   if (!started) return (
     <div className="mx-auto max-w-2xl fade-in">
       <PageHeader eyebrow={month === 12 ? 'Final proficiency examination' : `Month ${month} proficiency examination`} title="Demonstrate your writing" sub={`About ${exam.minutes} minutes: A) ${exam.objective.length + exam.vocab.length} objective items, B) an unseen reading passage, C) an unseen timed writing task. Results are compared with your baseline.`} />
-      <ul className="mb-4 list-disc pl-5 text-sm text-muted"><li>No hints, no model answers until afterwards. Pasting is disabled in the writing task.</li><li>{ai.available ? 'Writing is marked by Claude against the course rubric.' : 'Writing gets a rule-based estimate (AI marking is unavailable here); the report says so.'}</li><li>The writing task and reading passage are held out: they never appear in daily practice.</li></ul>
+      <ul className="mb-4 list-disc pl-5 text-sm text-muted"><li>No hints, no model answers until afterwards. Pasting is disabled in the writing task.</li><li>{ai.available ? 'Writing is marked by Claude against the course rubric.' : 'AI marking is unavailable here, so your writing is not given an estimated score: you mark it yourself against the rubric (labelled self-assessed), and your level is provisional until it is marked.'}</li><li>The writing task and reading passage are held out: they never appear in daily practice.</li></ul>
       <button className="btn-primary" onClick={() => setStarted(true)}><Icon name="clock" size={16} />Start the exam</button>
     </div>
   )
@@ -218,14 +220,15 @@ function ExamRunner({ month }: { month: number }) {
   )
 }
 
-function Delta({ v, base }: { v: number; base?: number }) {
-  if (base === undefined) return <span className="tnum">{v}</span>
+function Delta({ v, base }: { v: number | null; base?: number | null }) {
+  if (v === null) return <span className="text-xs text-muted">not marked</span>
+  if (base === undefined || base === null) return <span className="tnum">{v}</span>
   const d = v - base
   return <span className="tnum">{v} <span className={`text-xs ${d > 0 ? 'text-good' : d < 0 ? 'text-bad' : 'text-muted'}`}>({d > 0 ? '+' : ''}{d})</span></span>
 }
 
 function Report({ month }: { month: number }) {
-  const { state } = useStore()
+  const { state, update } = useStore()
   const r = state.program?.monthly.find(m => m.month === month)
   if (!r) return <Empty title="No report for this month yet"><a className="text-navy hover:underline" href={href('program')}>Back to program</a></Empty>
   const prev: MonthlyResult | undefined = state.program!.monthly.filter(m => m.month < month).slice(-1)[0]
@@ -234,35 +237,46 @@ function Report({ month }: { month: number }) {
   const lvl = LEVELS[r.level - 1]
   const ret = retention(state)
   const isFinal = month === 12
+  // Results saved before M1-R have no writingBasis; their rule-engine writing figures were estimates.
+  const legacy = !r.writingBasis && r.engine === 'rule'
+  const basis = r.writingBasis ?? (r.engine === 'ai' ? 'ai' : 'pending')
+  const basisLabel = legacy ? 'writing: estimate from an earlier version (not a reliable score)' : basis === 'ai' ? 'writing marked by Claude' : basis === 'self' ? 'writing self-assessed' : 'writing not marked yet'
+  const wNum = (v: number | null | undefined) => (typeof v === 'number' && !legacy ? v : null)
   return (
     <div className="grid grid-cols-1 gap-6 fade-in">
-      <PageHeader eyebrow={`${isFinal ? 'Final' : `Month ${month}`} proficiency report · ${new Date(r.date).toLocaleDateString()} · ${r.engine === 'ai' ? 'writing marked by Claude' : 'writing: rule-based estimate'}`}
+      <PageHeader eyebrow={`${isFinal ? 'Final' : `Month ${month}`} proficiency report · ${new Date(r.date).toLocaleDateString()} · ${basisLabel}`}
         title={`Level ${r.level}: ${lvl.name}`} sub={<><p>{lvl.desc}</p><p className="bn" lang="bn">প্রমাণিত লেভেল: {lvl.bn}</p></>} right={<a className="btn-ghost" href={href('program')}>Program</a>} />
+      {(r.provisional || legacy) && <div className="rounded-lg border border-warn/40 bg-warn/5 p-4 text-sm"><b>{legacy ? 'Estimated result.' : basis === 'self' ? 'Self-assessed result.' : 'Provisional level.'}</b> {legacy ? 'This report was produced by an earlier version that estimated writing scores from text features (sentence length, word counts). Those figures are not reliable measures of writing quality and are not shown as scores below.' : basis === 'self' ? 'Your writing was marked by you against the rubric. Self-assessment can support a level of at most 4; levels 5–6 need independent (AI) marking.' : 'Your writing has not been marked, so this level comes from the objective sections only and cannot be higher than 3 (it never lowers a level you have already shown). Mark your writing below to complete the result.'}</div>}
       {isFinal && <div className="rounded-lg border border-navy/30 bg-navy-soft/40 p-4 text-sm"><b>Final classification.</b> This classification is based on your performance on unseen tasks in the final examination, compared with your baseline. {r.level >= 6 ? 'You demonstrated competitive-exam-ready writing.' : `You have not yet demonstrated Level 6; continue timed practice and retake mock exams. Progress measured from your baseline is shown below.`}</div>}
 
       <Section title="Skills compared with baseline and last month">
         <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-sm">
           <thead><tr className="text-left text-muted"><th className="py-1.5 font-medium">Skill</th><th className="font-medium">Baseline</th><th className="font-medium">{prev ? `Month ${prev.month}` : 'Previous'}</th><th className="font-medium">This exam</th></tr></thead>
-          <tbody>{SKILLS.map(([k, l]) => <tr key={k} className="border-t border-line"><td className="py-1.5">{l}</td><td className="tnum text-muted">{base?.[k] ?? '—'}</td><td className="tnum text-muted">{prev?.scores[k] ?? '—'}</td><td><Delta v={r.scores[k]} base={base?.[k]} /></td></tr>)}</tbody>
+          <tbody>{SKILLS.map(([k, l]) => { const wk = k === 'essay' || k === 'paragraph'; const cur = wk && legacy ? null : r.scores[k]; return <tr key={k} className="border-t border-line"><td className="py-1.5">{l}</td><td className="tnum text-muted">{base?.[k] ?? '—'}</td><td className="tnum text-muted">{prev?.scores[k] ?? '—'}</td><td><Delta v={cur} base={base?.[k]} /></td></tr> })}</tbody>
         </table></div>
         <p className="mt-2 text-xs text-muted">Differences in brackets are relative to your baseline assessment.</p>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Monthly writing report">
-          <p className="text-sm">Unseen task score: <b className="tnum">{r.writingScore}</b>{prev ? <> (last month {prev.writingScore})</> : null}. Words written: {r.complexity.words}.</p>
-          <ul className="mt-3 grid gap-1.5 text-sm">{Object.entries(r.writingCategories).filter(([k]) => k !== 'effectiveness').map(([k, v]) => <li key={k} className="grid grid-cols-[9rem_1fr_2.5rem] items-center gap-2"><span className="capitalize text-muted">{k}</span><Bar value={v} tone={v >= 75 ? 'good' : v >= 55 ? 'navy' : 'warn'} /><span className="text-right tnum">{v}</span></li>)}</ul>
+          {basis === 'pending' && !legacy ? (
+            <SelfMarkWriting onSave={(bands, score) => update(s => applySelfMarkToMonthly(s, month, bands, score))} />
+          ) : (<>
+            <p className="text-sm">Unseen task score: <b className="tnum">{wNum(r.writingScore) ?? '—'}</b>{basis === 'self' && ' (self-assessed)'}{prev && wNum(prev.writingScore) !== null ? <> (last month {prev.writingScore})</> : null}. Words written: {r.complexity.words}.</p>
+            {!legacy && <ul className="mt-3 grid gap-1.5 text-sm">{Object.entries(r.writingCategories).filter(([k]) => k !== 'effectiveness').map(([k, v]) => <li key={k} className="grid grid-cols-[9rem_1fr_2.5rem] items-center gap-2"><span className="capitalize text-muted">{k}</span><Bar value={v} tone={v >= 75 ? 'good' : v >= 55 ? 'navy' : 'warn'} /><span className="text-right tnum">{v}</span></li>)}</ul>}
+          </>)}
+          {typeof r.errorsPer100 === 'number' && <p className="mt-3 text-xs text-muted tnum">Detectable errors found by the rule check: {r.errorsPer100} per 100 words (a count, not a quality score).</p>}
         </Section>
         <Section title="Grammar development">
           <p className="text-sm">Grammar skill: <b className="tnum">{r.scores.grammar}</b>{base ? <> (baseline {base.grammar})</> : null}. Objective section: {r.objective.correct}/{r.objective.total} correct.</p>
-          <p className="mt-2 text-sm">Writing grammar category: <b className="tnum">{r.writingCategories.grammar}</b>.</p>
-          <p className="mt-2 text-xs text-muted">Grammar combines objective accuracy (60%) with accuracy in your own unseen writing (40%).</p>
+          {wNum(r.writingCategories.grammar) !== null && <p className="mt-2 text-sm">Grammar in your writing{basis === 'self' ? ' (self-assessed)' : ''}: <b className="tnum">{r.writingCategories.grammar}</b>.</p>}
+          <p className="mt-2 text-xs text-muted">{wNum(r.writingCategories.grammar) !== null ? 'Grammar combines objective accuracy (60%) with marked accuracy in your own unseen writing (40%).' : 'Grammar here comes from the objective section only, because your writing has not been marked.'}</p>
         </Section>
         <Section title="Vocabulary retention">
           <p className="text-sm">Spaced-repetition retention: <b className="tnum">{ret ?? '—'}{ret !== null ? '%' : ''}</b> · {Object.keys(state.vocab).filter(k => !k.startsWith('col:')).length} words and {Object.keys(state.vocab).filter(k => k.startsWith('col:')).length} collocations in review.</p>
           <p className="mt-2 text-sm">Vocabulary skill in this exam: <b className="tnum">{r.scores.vocabulary}</b>.</p>
         </Section>
-        <Section title="Sentence complexity">
+        <Section title="Sentence statistics (descriptive, not a score)">
           <ul className="grid gap-1 text-sm tnum">
             <li>Average sentence length: {r.complexity.avgLen} words{bc ? ` (baseline ${bc.avgLen})` : ''}</li>
             <li>Complex sentences: {Math.round(r.complexity.complexShare * 100)}%{bc ? ` (baseline ${Math.round(bc.complexShare * 100)}%)` : ''}</li>
@@ -271,7 +285,8 @@ function Report({ month }: { month: number }) {
           <p className="mt-2 text-xs text-muted">Healthy exam writing usually averages 14–24 words per sentence with roughly a third complex sentences. Longer is not automatically better.</p>
         </Section>
         <Section title="Paragraph and essay quality">
-          <p className="text-sm">Paragraph organisation: <b className="tnum">{r.scores.paragraph}</b> · overall writing: <b className="tnum">{r.scores.essay}</b> · organisation {r.writingCategories.organization}, coherence {r.writingCategories.coherence}, argument {r.writingCategories.argument}.</p>
+          {wNum(r.scores.essay) === null ? <p className="text-sm text-muted">Not marked. Paragraph and essay quality need a reader who understands the writing: AI marking or your own marking against the rubric.</p>
+            : <p className="text-sm">Paragraph organisation: <b className="tnum">{r.scores.paragraph ?? '—'}</b> · overall writing: <b className="tnum">{r.scores.essay}</b>{basis === 'self' ? ' (self-assessed)' : ''}{r.writingCategories.argument !== undefined ? <> · organisation {r.writingCategories.organization}, coherence {r.writingCategories.coherence}, argument {r.writingCategories.argument}</> : null}.</p>}
         </Section>
         <Section title="Weaknesses identified">
           {r.weaknesses.length ? <ul className="list-disc pl-5 text-sm">{r.weaknesses.map(w => <li key={w}>{w}</li>)}</ul> : <p className="text-sm text-good">No major weakness identified.</p>}

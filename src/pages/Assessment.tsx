@@ -5,6 +5,7 @@ import { Bar, PageHeader, Pill, Section, gradeFix, wordCount } from '../componen
 import { Radar } from '../components/Charts'
 import { Icon } from '../components/Icon'
 import { aiErrorMessage, aiEvaluate, getSample, ruleEvaluate, type CoachResult } from '../engine/coach'
+import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { roadmap } from '../engine/learning'
 import { href } from '../router'
 import type { AssessmentResult, Question, SkillScores } from '../types'
@@ -27,6 +28,10 @@ function AssessItem({ q, i, value, onChange }: { q: Question; i: number; value: 
       ) : <textarea id={`as-${q.id}`} className="input" rows={2} value={value} onChange={e => onChange(e.target.value)} placeholder="Write your sentence" aria-label="Your answer" />}
     </div>
   )
+}
+
+function weakKeys(scores: SkillScores) {
+  return (Object.keys(scores) as (keyof SkillScores)[]).filter(k => typeof scores[k] === 'number').sort((a, b) => (scores[a] as number) - (scores[b] as number)).filter(k => (scores[k] as number) < 80).slice(0, 3)
 }
 
 export default function Assessment() {
@@ -53,21 +58,22 @@ export default function Assessment() {
     }
     let ev: CoachResult = ruleEvaluate(essay, 'Paragraph')
     if (await getSample() || state.apiKey) {
-      try { ev = await aiEvaluate(essay, 'Paragraph', { task: ASSESS_ESSAY_PROMPT, bangla: state.support !== 'advanced', apiKey: state.apiKey }) }
+      try { ev = await aiEvaluate(essay, 'Paragraph', { task: `${ASSESS_ESSAY_PROMPT} (Word guidance: about 100–150 words. Judge task completion, including length, as part of the overall score.)`, bangla: state.support !== 'advanced', apiKey: state.apiKey }) }
       catch (e) { setNote(aiErrorMessage(e)) }
     }
     const w = wordCount(essay)
-    const lengthFactor = w >= 100 ? 1 : w >= 60 ? 0.85 : w >= 30 ? 0.6 : 0.3
-    scores.essay = Math.round(ev.overall * lengthFactor)
-    const level = levelFromScores(scores)
-    const weaknesses = (Object.keys(scores) as (keyof SkillScores)[]).sort((a, b) => scores[a] - scores[b]).filter(k => scores[k] < 80).slice(0, 3)
-    const res: AssessmentResult = { date: new Date().toISOString(), scores, level, weaknesses, essayWords: w, essayText: essay }
+    // The essay is scored only when it has been read: by AI now, or by the learner (self-assessment) on the result page.
+    const basis = ev.engine === 'ai' && ev.overall !== null ? 'ai' as const : 'pending' as const
+    scores.essay = basis === 'ai' ? ev.overall : null
+    const level = levelFromScores(scores, basis)
+    const weaknesses = weakKeys(scores)
+    const res: AssessmentResult = { date: new Date().toISOString(), scores, level, weaknesses, essayWords: w, essayText: essay, writingBasis: basis }
     setEssayResult(ev)
     setResult(res)
     update(s => {
       s.assessment = res
       logWords(s, w)
-      s.feedback.push({ id: 'assess-' + Date.now(), at: res.date, engine: ev.engine, words: w, overall: ev.overall, categories: ev.categories, errorTags: ev.errors.filter(e => e.severity === 'error').map(e => e.tag) })
+      s.feedback.push({ id: 'assess-' + Date.now(), at: res.date, engine: ev.engine, words: w, overall: ev.overall, categories: ev.categories as Record<string, number>, errorsPer100: ev.detected.per100, errorTags: ev.errors.filter(e => e.severity === 'error').map(e => e.tag) })
       for (const e of ev.errors) if (e.severity === 'error') s.mistakeTags[e.tag] = (s.mistakeTags[e.tag] ?? 0) + 1
       if (level >= 5 && s.support === 'beginner') s.support = 'intermediate'
     })
@@ -76,23 +82,33 @@ export default function Assessment() {
 
   if (step === total && result) {
     const lvl = LEVELS[result.level - 1]
-    const keys = Object.keys(SKILL_LABEL) as (keyof SkillScores)[]
+    const keys = (Object.keys(SKILL_LABEL) as (keyof SkillScores)[]).filter(k => typeof result.scores[k] === 'number')
+    const sc = (k: keyof SkillScores) => result.scores[k] as number
+    const legacy = !result.writingBasis && state.feedback.find(f => f.id.startsWith('assess-'))?.engine === 'rule'
+    const basis = result.writingBasis ?? 'ai'
+    function saveSelf(bands: Record<string, number>, score: number) {
+      const scores = { ...result!.scores, essay: score }
+      const next: AssessmentResult = { ...result!, scores, level: levelFromScores(scores, 'self'), weaknesses: weakKeys(scores), writingBasis: 'self', selfBands: bands }
+      setResult(next); update(s => { s.assessment = next })
+    }
     return (
       <div className="grid gap-6 fade-in">
         <PageHeader eyebrow="Assessment result" title={`Level ${result.level}: ${lvl.name}`} sub={<><p>{lvl.desc}</p><p className="bn" lang="bn">আপনার লেভেল: {lvl.bn}</p></>}
           right={<a className="btn-primary" href={href('path')}>View my roadmap</a>} />
         {note && <div className="rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{note}</div>}
+        {(basis !== 'ai' || legacy) && <div className="rounded-lg border border-warn/40 bg-warn/5 px-4 py-3 text-sm">{legacy ? <><b>Estimated essay score.</b> This result was produced by an earlier version that estimated your essay score from text features. Retake the assessment, or treat the essay figure with caution.</> : basis === 'self' ? <><b>Self-assessed essay.</b> Your level includes your own marking of the essay, which can support a level of at most 4.</> : <><b>Provisional level.</b> Your short essay has not been marked (AI is not available here), so your level comes from the objective parts only and cannot be higher than 3. Mark your essay yourself below to complete your placement.</>}</div>}
         <div className="grid gap-6 lg:grid-cols-2">
           <Section title="Skill profile">
-            <Radar values={keys.map(k => result.scores[k])} labels={keys.map(k => SKILL_LABEL[k])} />
+            <Radar values={keys.map(sc)} labels={keys.map(k => SKILL_LABEL[k])} />
             <div className="mt-4 grid gap-2">
-              {keys.map(k => <div key={k} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-3 text-sm"><span className="text-muted">{SKILL_LABEL[k]}</span><Bar value={result.scores[k]} tone={result.scores[k] >= 70 ? 'good' : result.scores[k] >= 50 ? 'navy' : 'warn'} /><span className="text-right tnum">{result.scores[k]}</span></div>)}
+              {keys.map(k => <div key={k} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-3 text-sm"><span className="text-muted">{SKILL_LABEL[k]}</span><Bar value={sc(k)} tone={sc(k) >= 70 ? 'good' : sc(k) >= 50 ? 'navy' : 'warn'} /><span className="text-right tnum">{sc(k)}</span></div>)}
+              {result.scores.essay === null && <p className="text-sm text-muted">{SKILL_LABEL.essay}: not marked yet.</p>}
             </div>
           </Section>
           <Section title="What to work on first">
             {result.weaknesses.length ? (
               <ol className="grid gap-3">
-                {result.weaknesses.map((w, i) => <li key={w} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy-soft text-xs font-semibold text-navy">{i + 1}</span><div><b>{SKILL_LABEL[w]}</b> <span className="text-muted">({result.scores[w]}/100)</span></div></li>)}
+                {result.weaknesses.map((w, i) => <li key={w} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy-soft text-xs font-semibold text-navy">{i + 1}</span><div><b>{SKILL_LABEL[w]}</b> <span className="text-muted">({result.scores[w] ?? '—'}/100)</span></div></li>)}
               </ol>
             ) : <p>Your skills are balanced. Focus on timed essay practice and mock exams.</p>}
             <p className="mt-4 text-sm text-muted">Your level weighs grammar, sentence construction and essay writing most heavily. A strong vocabulary score alone does not raise your level.</p>
@@ -101,13 +117,19 @@ export default function Assessment() {
           </Section>
         </div>
         {essayResult && (
-          <Section title="Your short essay" right={<Pill tone={essayResult.engine === 'ai' ? 'navy' : 'neutral'}>{essayResult.engine === 'ai' ? 'AI evaluation' : 'Rule-based estimate'}</Pill>}>
+          <Section title="Your short essay" right={<Pill tone={essayResult.engine === 'ai' ? 'navy' : 'neutral'}>{essayResult.engine === 'ai' ? 'AI evaluation' : 'Rule check (not scored)'}</Pill>}>
             <p className="mb-3 text-xs text-muted">{essayResult.engineNote}</p>
             <p className="whitespace-pre-wrap rounded-md bg-sunken p-3 text-sm">{essayResult.original || '(no essay written)'}</p>
             {essayResult.errors.filter(e => e.severity === 'error').slice(0, 5).map((e, i) => (
               <div key={i} className="mt-2 text-sm"><span className="text-bad line-through">{e.original}</span>{e.correction && <> → <span className="font-medium text-good">{e.correction}</span></>}<span className="text-muted"> — {e.explain.en}</span></div>
             ))}
             <a href={href('coach')} className="btn-ghost mt-4">Get full feedback in the AI Writing Coach</a>
+          </Section>
+        )}
+        {basis === 'pending' && !legacy && result.essayText && (
+          <Section title="Mark your short essay yourself">
+            <p className="mb-3 whitespace-pre-wrap rounded-md bg-sunken p-3 text-sm">{result.essayText}</p>
+            <SelfMarkWriting onSave={saveSelf} />
           </Section>
         )}
         <div><button className="btn-quiet" onClick={() => { setStep(0); setAnswers({}); setEssay(''); setEssayResult(null) }}><Icon name="refresh" size={16} />Retake the assessment</button></div>

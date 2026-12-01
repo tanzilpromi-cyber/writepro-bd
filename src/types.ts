@@ -154,7 +154,11 @@ export type UiLang = 'en' | 'bn'
 export type SupportMode = 'beginner' | 'intermediate' | 'advanced'
 export type Goal = 'BCS' | 'Bank' | 'IBA' | 'University' | 'Job' | 'General'
 
-export interface SkillScores { sentence: number; grammar: number; vocabulary: number; paragraph: number; reading: number; essay: number }
+/** Skill scores. `paragraph` and `essay` come from marked writing and are null when the writing
+ *  has not been marked (no AI and not self-marked) — never estimated from text features. */
+export interface SkillScores { sentence: number; grammar: number; vocabulary: number; paragraph: number | null; reading: number; essay: number | null }
+/** How the writing in an assessment was marked. 'pending' = not marked yet. */
+export type WritingBasis = 'ai' | 'self' | 'pending'
 
 export interface AssessmentResult {
   date: string
@@ -163,6 +167,8 @@ export interface AssessmentResult {
   weaknesses: (keyof SkillScores)[]
   essayWords: number
   essayText?: string
+  writingBasis?: WritingBasis
+  selfBands?: Record<string, number>
 }
 
 export interface LessonProgress { done: boolean; best: number; attempts: number; lastAt: string }
@@ -180,6 +186,8 @@ export interface WritingDoc {
   createdAt: string
   updatedAt: string
   score?: number
+  /** Set when the score came from AI marking. Older pieces may hold rule-engine estimates, which are not shown. */
+  scoreBy?: 'ai'
 }
 
 export interface FeedbackRecord {
@@ -187,9 +195,11 @@ export interface FeedbackRecord {
   at: string
   engine: 'rule' | 'ai'
   words: number
-  overall: number
+  /** AI score, or null. Records saved before M1-R may hold rule-engine numbers: read them through scoredFeedback(). */
+  overall: number | null
   categories: Record<string, number>
   errorTags: string[]
+  errorsPer100?: number
 }
 
 export interface ActivityDay { date: string; words: number; answered: number; correct: number; minutes: number; typingSeconds?: number }
@@ -218,9 +228,12 @@ export type BlockId = 'grammar' | 'vocab' | 'transform' | 'reading' | 'writing' 
 export type Track = 'BCS' | 'Bank' | 'IBA' | 'Mixed'
 
 export interface BlockRecord { seconds: number; done: boolean; correct: number; total: number; planned: number }
+/** What a day taught, saved when the session starts, so history survives curriculum changes. */
+export interface SessionSnapshot { v: number; type: string; stage: number; focusTitle: string; focusId?: string; prompt: string }
 export interface SessionRecord {
   day: number
   date: string
+  snapshot?: SessionSnapshot
   blocks: Partial<Record<BlockId, BlockRecord>>
   writing?: { text: string; words: number; typingSeconds: number; overtime: boolean; score?: number; engine?: 'rule' | 'ai'; errors?: number; revisedText?: string; revisedErrors?: number; hintsUsed: number; categories?: Record<string, number> }
   mode?: 'remedial' | 'challenge' | 'scaffold' | 'standard'
@@ -230,8 +243,15 @@ export interface MonthlyResult {
   month: number
   date: string
   scores: SkillScores
-  writingScore: number
+  writingScore: number | null
   writingCategories: Record<string, number>
+  writingBasis?: WritingBasis
+  selfBands?: Record<string, number>
+  /** True when the level was set without independent (AI) marking of the writing. */
+  provisional?: boolean
+  /** Objective-only components (answer keys), so the result can be recomputed after later marking. */
+  items?: { grammar: number; sentence: number; vocab: number; reading: number }
+  errorsPer100?: number
   complexity: { avgLen: number; complexShare: number; transitions: number; words: number }
   level: LevelNum
   engine: 'rule' | 'ai'
@@ -250,8 +270,13 @@ export interface ProgramState {
   sessions: Record<number, SessionRecord>
   monthly: MonthlyResult[]
   weekly: WeeklyResult[]
+  /** Curriculum version this program follows (see engine/versioning.ts). */
+  contentVersion?: number
+  /** Lessons added before today by a curriculum update, taught as catch-up in coming sessions. */
+  catchUp?: string[]
+  versionLog?: { from: number; to: number; day: number; date: string; added: string[]; alreadyMet: string[]; seen?: boolean }[]
 }
-export interface WeeklyResult { week: number; day: number; date: string; score: number; categories: Record<string, number>; words: number; engine: 'rule' | 'ai'; prompt: string }
+export interface WeeklyResult { week: number; day: number; date: string; score: number | null; categories: Record<string, number>; errorsPer100?: number; selfScore?: number; words: number; engine: 'rule' | 'ai'; prompt: string }
 
 export interface UserState {
   version: 1
@@ -280,6 +305,6 @@ export interface UserState {
   itemSrs: Record<string, CardState>
   mistakeLog: { date: string; tag: string }[]
   mastery: Record<string, { r: (0 | 1)[]; at: string }>
-  drills: Record<string, { n: number; scores: { at: string; total: number; max: number; engine: 'ai' | 'rule' }[] }>
+  drills: Record<string, { n: number; scores: { at: string; total: number; max: number; engine: 'ai' | 'rule' | 'self' }[] }>
   typing: Record<string, number>
 }

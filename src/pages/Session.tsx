@@ -2,16 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, logAnswers, logWords, today } from '../store/store'
 import { useL } from '../i18n'
 import { href } from '../router'
-import { Bar, BiText, BnNote, Empty, PageHeader, Pill, QuestionCard, Section, gradeFix, normalise, uid, wordCount } from '../components/ui'
+import { Bar, BiText, BnNote, Empty, PageHeader, Pill, QuestionCard, Section, gradeFix, normalise, uid, wordCount, ModelNote } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { FeedbackReport } from '../components/FeedbackReport'
 import { SentenceClinic, clinicItems } from '../components/SentenceClinic'
+import { SelfMarkWriting } from '../components/SelfMarkWriting'
+import { sessionSnapshot } from '../engine/versioning'
 import { useAiAvailable } from '../components/AiAssist'
 import { WordCard } from './Vocab'
 import { lessonById } from '../data'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
 import { BLOCKS, canAdvance, colKey, grammarContent, recordItem, sessionPlan, transformContent, vocabContent, type SessionPlan } from '../engine/adaptive'
-import { aiErrorMessage, aiEvaluate, ruleEvaluate, type CoachResult } from '../engine/coach'
+import { aiErrorMessage, aiEvaluate, aiJson, ruleEvaluate, type CoachResult } from '../engine/coach'
 import { analyse } from '../engine/rules'
 import { reviewCard, vocabKey } from '../engine/learning'
 import { recordWritingErrors, recordWritingSuccess, TAG_LESSON } from '../engine/mastery'
@@ -69,7 +71,7 @@ function GrammarBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   const [answered, setAnswered] = useState<Set<string>>(new Set())
   function onResult(q: Question, ok: boolean) {
     const n = new Set(answered); n.add(q.id); setAnswered(n)
-    patch((r, s) => { const b = block('grammar', planned)(r); b.total++; if (ok) b.correct++; recordItem(s, q, ok); if (n.size >= c.questions.length) b.done = true })
+    patch((r, s) => { const b = block('grammar', planned)(r); b.total++; if (ok) b.correct++; recordItem(s, q, ok); if (n.size >= c.questions.length) { b.done = true; if (c.remedialId && s.program?.catchUp?.includes(c.remedialId)) s.program.catchUp = s.program.catchUp.filter(x => x !== c.remedialId) } })
   }
   return (
     <div className="grid gap-4">
@@ -228,8 +230,34 @@ function TransformBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   )
 }
 
+const CHECK_POINTS: Record<'summary' | 'linking' | 'evaluate', { en: string; bn: string }[]> = {
+  summary: [
+    { en: 'It states the same central idea as the model (not a detail or example).', bn: 'মডেলের মতো একই কেন্দ্রীয় ভাব বলা হয়েছে (খুঁটিনাটি বা উদাহরণ নয়)।' },
+    { en: 'It is in my own words, without long copied phrases.', bn: 'নিজের ভাষায় লেখা, দীর্ঘ অংশ হুবহু কপি করা হয়নি।' },
+    { en: 'It adds no opinion or information that is not in the passage.', bn: 'অনুচ্ছেদে নেই এমন মত বা তথ্য যোগ করা হয়নি।' },
+  ],
+  linking: [
+    { en: 'The linking words I named really appear in the passage.', bn: 'যে সংযোজক শব্দগুলো লিখেছি সেগুলো সত্যিই অনুচ্ছেদে আছে।' },
+    { en: 'For each one, I said correctly what it signals (contrast, result, addition, example…).', bn: 'প্রতিটি কী বোঝায় (বৈপরীত্য, ফল, সংযোজন, উদাহরণ…) তা সঠিকভাবে লিখেছি।' },
+  ],
+  evaluate: [
+    { en: 'I identified the argument\'s conclusion.', bn: 'যুক্তির সিদ্ধান্ত চিহ্নিত করেছি।' },
+    { en: 'I named the key assumption or flaw that the model answer identifies.', bn: 'মডেল উত্তরে যে মূল অনুমান বা দুর্বলতা চিহ্নিত, সেটি বলেছি।' },
+    { en: 'I said what evidence would test or weaken it.', bn: 'কোন প্রমাণ এটি যাচাই বা দুর্বল করবে তা বলেছি।' },
+  ],
+}
+
+/** Runs of 4+ consecutive words copied from the source (a detectable fact, shown as information). */
+function copiedRuns(answer: string, source: string) {
+  const tok = (x: string) => x.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean)
+  const a = tok(answer), src = ' ' + tok(source).join(' ') + ' '
+  const out: string[] = []
+  for (let i = 0; i + 4 <= a.length; i++) { const g = a.slice(i, i + 4).join(' '); if (src.includes(' ' + g + ' ') && !out.some(o => o.includes(g))) out.push(g) }
+  return out
+}
+
 function ReadingBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
-  const { patch, block } = useSession()
+  const { state, patch, block } = useSession()
   const { reading } = sp.plan
   const passage = reading.kind === 'passage' ? PASSAGES.find(p => p.id === reading.id) : undefined
   const arg = reading.kind === 'argument' ? ARGUMENTS.find(a => a.id === reading.id) : undefined
@@ -242,11 +270,38 @@ function ReadingBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
     const n = answered + 1; setAnswered(n); if (ok) setOk(o => o + 1)
     patch(r => { const b = block('reading', planned)(r); b.total++; if (ok) b.correct++; if (n >= qs.length && !needsWriting) b.done = true })
   }
+  // Open answers are never marked by length (M1-R). The learner compares with the model and
+  // records a self-check; with AI available, Claude judges the answer against the same points.
+  const [checks, setChecks] = useState<boolean[]>([])
+  const [marked, setMarked] = useState<null | { ok: boolean; by: 'self' | 'ai'; comment?: string }>(null)
+  const [aiBusy, setAiBusy] = useState(false)
+  const ai = useAiAvailable()
+  const points = CHECK_POINTS[reading.task as 'summary' | 'linking' | 'evaluate'] ?? []
+  const source = passage?.text ?? arg?.text ?? ''
+  const modelText = reading.task === 'summary' ? passage?.summary ?? '' : reading.task === 'evaluate' ? arg?.q.explain.en ?? '' : `Linking words in the passage: ${TRANSITIONS.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(source)).join(', ')}`
   function submitWriting() {
     setShown(true)
-    const found = TRANSITIONS.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(text) && new RegExp(`\\b${t}\\b`, 'i').test(passage?.text ?? arg?.text ?? ''))
-    const ok = reading.task === 'linking' ? found.length >= 2 : reading.task === 'summary' ? wordCount(text) <= 35 && wordCount(text) >= 10 : wordCount(text) >= 25
-    patch((r, s) => { const b = block('reading', planned)(r); b.total++; if (ok) b.correct++; logWords(s, wordCount(text)); if (answered >= qs.length) b.done = true })
+    patch((_r, s) => { logWords(s, wordCount(text)) })
+  }
+  function record(ok: boolean, by: 'self' | 'ai', comment?: string) {
+    setMarked({ ok, by, comment })
+    patch(r => { const b = block('reading', planned)(r); b.total++; if (ok) b.correct++; if (answered >= qs.length) b.done = true })
+  }
+  async function checkWithAi() {
+    setAiBusy(true)
+    const taskText = reading.task === 'summary' ? 'state the central idea in one sentence in their own words' : reading.task === 'linking' ? 'name linking words from the passage and what each signals' : 'state what the argument concludes, what it assumes and what evidence would test it'
+    try {
+      const r = await aiJson<{ met: boolean[]; comment: string }>([
+        'You are checking a learner\'s short written answer about a reading text. Judge only whether each point is met; ignore length and do not reward difficult vocabulary.',
+        `Task: ${taskText}.`, `Text: """${source}"""`, `Model answer / key: """${modelText}"""`,
+        'Points to judge:', ...points.map((p, i) => `${i + 1}. ${p.en}`),
+        `Learner's answer: """${text}"""`,
+        `Reply with only JSON: {"met": [${points.map(() => 'true|false').join(', ')}], "comment": "<one or two sentences: what is right and the most important thing missing>"}`,
+      ].join('\n'), state.apiKey)
+      const met = points.map((_, i) => !!r.met?.[i])
+      setChecks(met); record(met.every(Boolean), 'ai', String(r.comment ?? ''))
+    } catch { /* stay with the self-check */ }
+    setAiBusy(false)
   }
   const body = passage?.text ?? arg?.text ?? ''
   return (
@@ -262,10 +317,20 @@ function ReadingBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
           <BnNote text={reading.task === 'linking' ? 'সংযোগকারী শব্দগুলো লেখকের যুক্তির দিক দেখায়।' : reading.task === 'summary' ? 'নিজের ভাষায় এক বাক্যে মূলভাব লিখুন।' : 'সিদ্ধান্ত, অনুমান ও প্রয়োজনীয় প্রমাণ চিহ্নিত করুন।'} />
           <textarea id="r-write" className="input mt-2 font-display" rows={3} value={text} onChange={e => setText(e.target.value)} />
           <div className="mt-2 flex items-center gap-2"><span className="mr-auto text-xs tnum text-muted">{wordCount(text)} words</span><button className="btn-ghost" disabled={wordCount(text) < 8 || shown || answered < qs.length} onClick={submitWriting}>Submit</button></div>
-          {shown && <div className="fade-in mt-3 rounded-md border border-navy/25 bg-navy-soft/40 p-3 text-sm">
-            {reading.task === 'summary' && passage && <><div className="eyebrow mb-1">Model summary</div><p className="font-display">{passage.summary}</p></>}
+          {shown && <div className="fade-in mt-3 grid gap-3 rounded-md border border-navy/25 bg-navy-soft/40 p-3 text-sm">
+            {reading.task === 'summary' && passage && <div><div className="eyebrow mb-1">Model summary</div><ModelNote /><p className="font-display">{passage.summary}</p></div>}
             {reading.task === 'linking' && <p>Linking words in this passage include: {TRANSITIONS.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(body)).join(', ') || 'few explicit connectors; the author links ideas through repeated key nouns'}.</p>}
-            {reading.task === 'evaluate' && arg && <p>{arg.q.explain.en} <span className="text-muted">({arg.skill})</span></p>}
+            {reading.task === 'evaluate' && arg && <div><div className="eyebrow mb-1">Key point</div><p>{arg.q.explain.en} <span className="text-muted">({arg.skill})</span></p></div>}
+            {reading.task === 'summary' && passage && copiedRuns(text, passage.text).length > 0 && <p className="text-warn">Copied from the passage: “{copiedRuns(text, passage.text).slice(0, 3).join('”, “')}”. Try to restate these in your own words.</p>}
+            {reading.task === 'linking' && (() => { const named = TRANSITIONS.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(text)); const inP = named.filter(t => new RegExp(`\\b${t}\\b`, 'i').test(body)); return named.length ? <p className="text-muted">Of the linking words you named, {inP.length ? inP.join(', ') : 'none'} appear{inP.length === 1 ? 's' : ''} in the passage.</p> : null })()}
+            {!marked ? (<div>
+              <p className="font-medium">Check your answer against the model. Tick only what is true:</p>
+              <ul className="mt-2 grid gap-1.5">{points.map((p, i) => <li key={i}><label className="flex gap-2"><input type="checkbox" className="mt-1" checked={!!checks[i]} onChange={e => setChecks(c => { const n = [...c]; n[i] = e.target.checked; return n })} /><span>{p.en}<span className="bn block text-xs text-muted" lang="bn">{p.bn}</span></span></label></li>)}</ul>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button className="btn-ghost" onClick={() => record(points.every((_, i) => checks[i]), 'self')}>Record my self-check</button>
+                {ai.available && <button className="btn-ghost" disabled={aiBusy} onClick={checkWithAi}>{aiBusy ? 'Checking…' : 'Check with AI'}</button>}
+              </div>
+            </div>) : <p className={marked.ok ? 'text-good' : 'text-warn'}>{marked.by === 'ai' ? 'AI check' : 'Self-check'}: {marked.ok ? 'all points met.' : `${points.filter((_, i) => checks[i]).length} of ${points.length} points met. Rewrite the answer with the missing point in mind.`}{marked.comment && <span className="block text-ink">{marked.comment}</span>}</p>}
           </div>}
         </Section>
       )}
@@ -279,8 +344,10 @@ function WritingBlock({ sp, planned, onSubmitted }: { sp: SessionPlan; planned: 
   const w = sp.plan.writing
   const weakest = useMemo(() => {
     if (sp.plan.type !== 'review') return undefined
-    const wk = Object.values(state.program?.sessions ?? {}).filter(r => r.writing && r.day > sp.plan.day - 7 && r.day < sp.plan.day && r.writing.score !== undefined)
-    return wk.sort((a, b) => (a.writing!.score ?? 0) - (b.writing!.score ?? 0))[0]
+    // Weakest piece this week: lowest AI score if there is one, otherwise the most detectable errors per word.
+    const wk = Object.values(state.program?.sessions ?? {}).filter(r => r.writing && r.day > sp.plan.day - 7 && r.day < sp.plan.day && r.writing.engine !== undefined)
+    const key = (r: (typeof wk)[number]) => r.writing!.engine === 'ai' && r.writing!.score !== undefined ? r.writing!.score : 100 - ((r.writing!.errors ?? 0) / Math.max(1, r.writing!.words)) * 1000
+    return wk.sort((a, b) => key(a) - key(b))[0]
   }, [sp.plan.day]) // eslint-disable-line react-hooks/exhaustive-deps
   const [text, setText] = useState(rec?.writing?.text ?? weakest?.writing?.text ?? '')
   const [hints, setHints] = useState(sp.mode === 'scaffold' ? 2 : rec?.writing?.hintsUsed ?? 0)
@@ -306,7 +373,7 @@ function WritingBlock({ sp, planned, onSubmitted }: { sp: SessionPlan; planned: 
           <span className={`ml-auto rounded-md px-2.5 py-1 font-mono text-sm tnum ${elapsed > limit ? 'bg-warn/10 text-warn' : 'bg-sunken'}`}>{elapsed > limit ? `+${fmt(elapsed - limit)} over` : `${fmt(Math.max(0, limit - elapsed))} left`}</span></div>
         <p className="mt-3 font-medium">{w.prompt}</p>
         {w.requirement && <p className="mt-1 text-sm"><b>Requirement:</b> {w.requirement}</p>}
-        {weakest && <p className="mt-1 text-xs text-muted">Rewriting your Day {weakest.day} piece (score {weakest.writing?.score}). Its original text is loaded below.</p>}
+        {weakest && <p className="mt-1 text-xs text-muted">Rewriting your Day {weakest.day} piece ({weakest.writing?.engine === 'ai' ? `AI score ${weakest.writing?.score}` : `${weakest.writing?.errors ?? 0} detectable errors`}). Its original text is loaded below.</p>}
         {w.source && <div className={`mt-3 whitespace-pre-wrap rounded-md bg-sunken px-3 py-2 ${w.sourceLang === 'bn' ? 'bn text-[1.05rem]' : 'font-display'}`} lang={w.sourceLang}>{w.source}</div>}
         <p className="mt-2 text-xs text-muted tnum">Target: at least {sp.minWords} words{w.maxWords ? `, at most ${w.maxWords}` : ''} · {sp.minutes.writing} minutes</p>
         {w.hints.length > 0 && (
@@ -338,6 +405,7 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   const [rev, setRev] = useState(rec?.writing?.revisedText ?? rec?.writing?.text ?? '')
   const [revCheck, setRevCheck] = useState<null | { before: number; after: number; changed: boolean }>(null)
   const w = rec?.writing
+  const weekly = state.program?.weekly.find(x => x.week === Math.ceil(sp.plan.day / 7))
   if (!w) return <Empty title="Finish your independent writing first">Feedback and correction start once you submit today's writing.</Empty>
   async function evaluate() {
     setBusy(true); setNote('')
@@ -348,15 +416,15 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
     setResult(final); setBusy(false)
     const errs = final.errors.filter(e => e.severity === 'error')
     patch((rr, s) => {
-      rr.writing = { ...rr.writing!, score: final.overall, engine: final.engine, errors: errs.length, categories: final.categories }
-      s.feedback.push({ id: uid(), at: new Date().toISOString(), engine: final.engine, words: w!.words, overall: final.overall, categories: final.categories, errorTags: errs.map(e => e.tag) })
+      rr.writing = { ...rr.writing!, score: final.overall ?? undefined, engine: final.engine, errors: errs.length, categories: final.categories as Record<string, number> }
+      s.feedback.push({ id: uid(), at: new Date().toISOString(), engine: final.engine, words: w!.words, overall: final.overall, categories: final.categories as Record<string, number>, errorsPer100: final.detected.per100, errorTags: errs.map(e => e.tag) })
       logAnswers(s, 0, 0, errs.map(e => e.tag).filter(t => t !== 'other'))
       recordWritingErrors(s, errs.map(e => e.tag))
       const focus = sp.plan.focus && 'lesson' in sp.plan.focus ? sp.plan.focus.lesson : undefined
       if (focus && !errs.some(e => TAG_LESSON[e.tag] === focus)) recordWritingSuccess(s, focus)
       if (sp.plan.type === 'review' && s.program) {
         const week = Math.ceil(sp.plan.day / 7)
-        s.program.weekly = [...s.program.weekly.filter(x => x.week !== week), { week, day: sp.plan.day, date: today(), score: final.overall, categories: final.categories, words: w!.words, engine: final.engine, prompt: sp.plan.writing.prompt }]
+        s.program.weekly = [...s.program.weekly.filter(x => x.week !== week), { week, day: sp.plan.day, date: today(), score: final.overall, categories: final.categories as Record<string, number>, errorsPer100: final.detected.per100, words: w!.words, engine: final.engine, prompt: sp.plan.writing.prompt }]
       }
       const b = block('feedback', planned)(rr); b.total = 1
     })
@@ -378,17 +446,25 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
           {note && <p className="mt-2 text-sm text-warn">{note}</p>}
         </Section>
       ) : result ? (
-        <Section title="Today's result" right={<Pill tone={result.engine === 'ai' ? 'navy' : 'warn'}>{result.engine === 'ai' ? 'AI evaluation' : 'Rule-based estimate'}</Pill>}>
-          <div className="flex flex-wrap items-end gap-4"><span className="font-display text-4xl font-semibold tnum">{result.overall}</span><span className="pb-1 text-sm text-muted">out of 100 · {result.errors.filter(e => e.severity === 'error').length} error(s) to fix yourself</span></div>
+        <Section title="Today's result" right={<Pill tone={result.engine === 'ai' ? 'navy' : 'warn'}>{result.engine === 'ai' ? 'AI evaluation' : 'Rule check (not scored)'}</Pill>}>
+          {result.overall !== null
+            ? <div className="flex flex-wrap items-end gap-4"><span className="font-display text-4xl font-semibold tnum">{result.overall}</span><span className="pb-1 text-sm text-muted">out of 100 · {result.errors.filter(e => e.severity === 'error').length} error(s) to fix yourself</span></div>
+            : <div><p className="flex flex-wrap items-end gap-3"><span className="font-display text-4xl font-semibold tnum">{result.detected.errors}</span><span className="pb-1 text-sm text-muted">detectable error(s) to fix yourself · {result.detected.per100} per 100 words</span></p><p className="mt-2 text-sm text-muted">No score: the rule check cannot judge meaning, organisation or argument. It finds common, detectable errors only.</p></div>}
           {note && <p className="mt-2 text-sm text-warn">{note}</p>}
         </Section>
-      ) : <p className="text-sm text-muted">Today's writing scored <b className="text-ink">{w.score}</b> ({w.engine === 'ai' ? 'AI evaluation' : 'rule-based estimate'}).</p>}
+      ) : <p className="text-sm text-muted">{w.engine === 'ai' && w.score !== undefined ? <>Today's writing scored <b className="text-ink">{w.score}</b> (AI evaluation).</> : <>Today's writing was checked{w.engine === 'rule' ? ' by the rule check (not scored)' : ''}: {w.errors ?? 0} detectable error(s).</>}</p>}
+      {result && result.overall === null && sp.plan.type === 'review' && (
+        <Section title="Weekly assessment: mark your writing yourself">
+          {weekly?.selfScore !== undefined ? <p className="text-sm">Saved: self-assessed score <b className="tnum">{weekly.selfScore}</b>. It is labelled self-assessed in your progress.</p>
+            : <SelfMarkWriting onSave={(_, score) => patch((_rr, s) => { const wk = s.program?.weekly.find(x => x.week === Math.ceil(sp.plan.day / 7)); if (wk) wk.selfScore = score })} />}
+        </Section>
+      )}
       {result && clinicItems(result).length > 0 && (
         <Section title="Sentence clinic: fix it yourself">
           <SentenceClinic r={result} onComplete={(fixed, total) => patch((rr, s) => { const b = block('feedback', planned)(rr); b.done = true; b.correct = fixed; b.total = total; rr.writing = { ...rr.writing!, revisedErrors: total - fixed }; logWords(s, 0) })} />
         </Section>
       )}
-      {(w.score !== undefined || result) && (!result || clinicItems(result).length === 0) && (
+      {(w.engine !== undefined || result) && (!result || clinicItems(result).length === 0) && (
         <Section title="Correct and improve your own writing">
           <p className="text-sm">{result ? 'No sentence-level errors were found. Improve at least one sentence: make it more precise or combine two short sentences.' : 'Fix the errors yourself. Do not copy a corrected version; rewrite the sentences so the corrections become yours.'}</p>
           <BnNote text="সংশোধিত সংস্করণ কপি করবেন না। নিজে ভুলগুলো ঠিক করুন, তাহলেই শেখা স্থায়ী হবে।" />
@@ -401,7 +477,7 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
       {rec?.blocks.feedback?.done && (
         <>
           {result && <details className="card p-4"><summary className="cursor-pointer font-medium">Full feedback report (scores, vocabulary, improved version)</summary><div className="mt-4"><FeedbackReport r={result} /></div></details>}
-          {sp.plan.writing.model && <div className="fade-in rounded-lg border border-navy/25 bg-navy-soft/40 p-4"><div className="eyebrow mb-1">Model answer (shown after your own correction)</div><p className="whitespace-pre-wrap font-display">{sp.plan.writing.model}</p></div>}
+          {sp.plan.writing.model && <div className="fade-in rounded-lg border border-navy/25 bg-navy-soft/40 p-4"><div className="eyebrow mb-1">Model answer (shown after your own correction)</div><ModelNote /><p className="whitespace-pre-wrap font-display">{sp.plan.writing.model}</p></div>}
         </>
       )}
     </div>
@@ -420,7 +496,7 @@ export default function Session() {
   useEffect(() => { if (canAdvance(state)) update(s => { s.program!.day++ }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const sp = useMemo(() => (p ? sessionPlan(state, p.day) : null), [p?.day, p?.track]) // eslint-disable-line react-hooks/exhaustive-deps
   const rec = p?.sessions[p.day]
-  useEffect(() => { if (p && sp && !rec) update(s => { s.program!.sessions[p.day] = { day: p.day, date: today(), blocks: {}, mode: sp.mode } }) }, [p?.day]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (p && sp && !rec) update(s => { s.program!.sessions[p.day] = { day: p.day, date: today(), blocks: {}, mode: sp.mode, snapshot: sessionSnapshot(sp.plan) } }) }, [p?.day]) // eslint-disable-line react-hooks/exhaustive-deps
   useActiveSeconds(!!sp && !rec?.completedAt, secs => update(s => {
     const r = s.program?.sessions[s.program.day]; if (!r) return
     const id = activeRef.current

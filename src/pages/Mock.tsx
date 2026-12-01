@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore, logAnswers, logWords } from '../store/store'
 import { useT } from '../i18n'
 import { href } from '../router'
-import { Bar, BnNote, Empty, PageHeader, Pill, Section, gradeFix, uid, wordCount } from '../components/ui'
+import { Bar, BnNote, Empty, PageHeader, Pill, Section, gradeFix, uid, wordCount, ModelNote } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useAiAvailable } from '../components/AiAssist'
 import { MOCK_EXAMS, type ExamTask, type MockExam } from '../data/exams'
@@ -78,10 +78,8 @@ Candidate's answer:
   }
   if (task.bangla) return { marks: -1, feedback: 'Bangla translations cannot be marked by the rule-based engine. Compare with the model answer and mark yourself.', ai: false }
   const ev = ruleEvaluate(ans, task.writeKind)
-  let pct = ev.overall / 100
-  if (task.minWords && w < task.minWords) pct *= Math.max(0.4, w / task.minWords)
-  if (task.maxWords && w > task.maxWords * 1.1) pct *= 0.9
-  return { marks: Math.round(pct * task.marks * 2) / 2, feedback: `Rule-based estimate (not AI): ${ev.errors.filter(e => e.severity === 'error').length} grammar/mechanics errors detected; structure and length were also considered. Content and argument quality were not judged. Get full feedback in the AI Writing Coach.`, ai: false }
+  const n = ev.detected.errors
+  return { marks: -1, feedback: `Not marked: without AI, no one has read this answer for content, organisation or language, so no marks are given (the rule check found ${n} detectable error${n === 1 ? '' : 's'}). Compare your answer with the model answer below and award your own marks; they will be shown as self-marked.`, ai: false }
 }
 
 async function markShort(task: Extract<ExamTask, { kind: 'short' }>, answers: Record<string, string>, apiKey?: string, useAi = true): Promise<{ items: number[]; feedback: string; ai: boolean }> {
@@ -151,7 +149,7 @@ function Runner({ exam }: { exam: MockExam }) {
       Object.assign(a, { submitted: true, taskScores, itemScores, feedback, criteria, score: known, maxScore: max, engine: usedAi && usedRule ? 'mixed' : usedAi ? 'ai' : 'rule' })
       logAnswers(s, answered, correct); logWords(s, words)
     })
-    if (!usedAi && ai.available) setErr('AI marking was not available for some tasks, so rule-based estimates or self-marking were used.')
+    if (!usedAi && ai.available) setErr('AI marking was not available for some tasks. Those tasks are not marked: compare them with the model answers and mark them yourself.')
     setMarking(false); setReviewId(active.id)
   }
 
@@ -173,7 +171,7 @@ function Runner({ exam }: { exam: MockExam }) {
     return (
       <div className="fade-in">
         <a href={href('mock')} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><Icon name="left" size={15} />All mock exams</a>
-        <PageHeader eyebrow={`Result · ${new Date(review.at).toLocaleString()}`} title={exam.title} right={<Pill tone={review.engine === 'rule' ? 'warn' : 'navy'}>{review.engine === 'ai' ? 'Marked by Claude' : review.engine === 'mixed' ? 'Claude + rule-based estimates' : 'Rule-based estimates + self-marking'}</Pill>} />
+        <PageHeader eyebrow={`Result · ${new Date(review.at).toLocaleString()}`} title={exam.title} right={<Pill tone={review.engine === 'rule' ? 'warn' : 'navy'}>{review.engine === 'ai' ? 'Marked by Claude' : review.engine === 'mixed' ? 'Claude + self-marking' : 'Self-marking (AI unavailable)'}</Pill>} />
         {err && <p className="mb-4 rounded-md border border-warn/30 bg-warn/5 px-3 py-2 text-sm">{err}</p>}
         <Section>
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -194,11 +192,11 @@ function Runner({ exam }: { exam: MockExam }) {
               {task.kind === 'short' && <ol className="grid gap-3">{task.items.map((it, i) => { const k = `${task.id}:${i}`; const m = review.itemScores?.[k] ?? -1; return (
                 <li key={i} className="rounded-md border border-line p-3 text-sm"><p className="font-medium">{String.fromCharCode(97 + i)}. {it.q}</p>
                   <p className="mt-1 whitespace-pre-wrap"><span className="eyebrow">Your answer</span><br />{review.answers[k] || '(blank)'}</p>
-                  <p className="mt-2 whitespace-pre-wrap text-good"><span className="eyebrow">Model answer</span><br />{it.model}</p>
+                  <div className="mt-2"><span className="eyebrow">Model answer</span><ModelNote /><p className="whitespace-pre-wrap text-good">{it.model}</p></div>
                   <SelfMark value={m} max={it.marks} onChange={v => selfMark(review.id, k, task.id, v, task)} /></li>) })}</ol>}
               {task.kind === 'write' && <div className="grid gap-3 md:grid-cols-2">
                 <div className="min-w-0"><div className="eyebrow mb-1">Your answer · {wordCount(review.answers[task.id] ?? '')} words</div><p className={`whitespace-pre-wrap rounded-md border border-line p-3 text-[0.95rem] ${task.bangla ? 'bn' : 'font-display'}`}>{review.answers[task.id] || '(blank)'}</p></div>
-                <div className="min-w-0"><div className="eyebrow mb-1">Model answer</div><p className={`whitespace-pre-wrap rounded-md border border-good/30 bg-good/5 p-3 text-[0.95rem] ${task.bangla ? 'bn' : 'font-display'}`}>{task.model}</p></div>
+                <div className="min-w-0"><div className="eyebrow mb-1">Model answer</div><ModelNote /><p className={`whitespace-pre-wrap rounded-md border border-good/30 bg-good/5 p-3 text-[0.95rem] ${task.bangla ? 'bn' : 'font-display'}`}>{task.model}</p></div>
                 {(review.taskScores?.[task.id] ?? -1) < 0 && <div className="md:col-span-2"><SelfMark value={-1} max={task.marks} onChange={v => selfMark(review.id, task.id, task.id, v, task)} /></div>}
               </div>}
             </Section>
@@ -221,7 +219,7 @@ function Runner({ exam }: { exam: MockExam }) {
           <ul className="mt-4 list-disc pl-5 text-sm text-muted">
             <li>The timer starts when you begin and continues even if you leave the page; the paper is submitted automatically when time runs out.</li>
             <li>Answers save automatically. Model answers appear only after you submit.</li>
-            <li>{ai.available ? 'Writing tasks will be marked by Claude (AI). Grammar items are marked automatically.' : 'AI marking is not available here: grammar items are marked automatically, English writing gets a rule-based estimate, and comprehension and Bangla translation are self-marked against model answers.'}</li>
+            <li>{ai.available ? 'Writing tasks will be marked by Claude (AI). Grammar items are marked automatically.' : 'AI marking is not available here: grammar items are marked automatically; writing, comprehension and translation answers are not given estimated marks — you mark them yourself against the model answers, and they are labelled self-marked.'}</li>
           </ul>
           <p className="mt-4 rounded-md bg-sunken p-3 text-xs text-muted"><b>About this paper:</b> {exam.basis}</p>
           <button className="btn-primary mt-4" onClick={start}><Icon name="clock" size={16} />Start the exam</button>
@@ -266,7 +264,7 @@ function CriteriaTable({ c, source }: { c: CriterionMark[]; source?: string }) {
     <div className="mb-3 overflow-x-auto">
       <table className="w-full min-w-[320px] text-sm">
         <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Exam criterion</th><th className="w-20 text-right font-medium">Marks</th></tr></thead>
-        <tbody>{c.map(x => <tr key={x.name} className="border-t border-line align-top"><td className="py-1.5 pr-2">{x.name}{x.comment && <span className="block text-xs text-muted">{x.comment}</span>}</td><td className="py-1.5 text-right tnum">{x.marks} / {x.max}</td></tr>)}</tbody>
+        <tbody>{c.map(x => <tr key={x.name} className="border-t border-line align-top"><td className="py-1.5 pr-2">{x.name}{x.comment && <span className="block text-xs text-muted">{x.comment}</span>}</td><td className="py-1.5 text-right tnum">{x.marks < 0 ? "—" : x.marks} / {x.max}</td></tr>)}</tbody>
       </table>
       {source && <p className="mt-1 text-[11px] text-faint">{source}</p>}
     </div>
@@ -278,12 +276,15 @@ function DrillRunner({ id }: { id: string }) {
   const ai = useAiAvailable()
   const d = DRILLS.find(x => x.id === id)
   const n = state.drills[id]?.n ?? 0
-  const item = d?.build(n)
+  const [res, setRes] = useState<Awaited<ReturnType<typeof markByRubric>> | null>(null)
+  // After submitting, the counter has moved on: keep showing the task (and model) that was answered.
+  const item = d?.build(res ? Math.max(0, n - 1) : n)
+  const [selfMarks, setSelfMarks] = useState<number[]>([])
+  const [selfSaved, setSelfSaved] = useState(false)
   const [started, setStarted] = useState(false)
   const [text, setText] = useState('')
   const [left, setLeft] = useState((d?.minutes ?? 10) * 60)
   const [busy, setBusy] = useState(false)
-  const [res, setRes] = useState<Awaited<ReturnType<typeof markByRubric>> | null>(null)
   useEffect(() => { if (!started || res) return; const h = setInterval(() => setLeft(l => Math.max(0, l - 1)), 1000); return () => clearInterval(h) }, [started, res])
   useEffect(() => { if (started && left === 0 && !res && !busy) submit() }, [left]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!d || !item) return <Empty title="Drill not found" />
@@ -292,6 +293,12 @@ function DrillRunner({ id }: { id: string }) {
     const r = await markByRubric({ rubric: d!.rubric, marks: d!.marks, task: item!.task, source: item!.source, answer: text, minWords: d!.minWords, maxWords: d!.maxWords, kind: d!.kind, useAi: ai.available, apiKey: state.apiKey })
     setRes(r); setBusy(false)
     update(s => { const e = (s.drills[d!.id] ??= { n: 0, scores: [] }); e.n++; if (r.total >= 0) e.scores.push({ at: new Date().toISOString(), total: r.total, max: r.max, engine: r.engine }); logWords(s, wordCount(text)) })
+  }
+  function saveSelf() {
+    if (!res) return
+    const total = Math.round(selfMarks.reduce((a, b) => a + b, 0) * 2) / 2
+    update(s => { (s.drills[d!.id] ??= { n: 1, scores: [] }).scores.push({ at: new Date().toISOString(), total, max: res.max, engine: 'self' }) })
+    setSelfSaved(true)
   }
   const w = wordCount(text)
   const past = state.drills[id]?.scores ?? []
@@ -302,7 +309,7 @@ function DrillRunner({ id }: { id: string }) {
       {!started ? (
         <Section title="Marking criteria">
           <ul className="grid gap-1.5 text-sm">{EXAM_RUBRICS[d.rubric].criteria.map(c => <li key={c.name} className="flex justify-between gap-3"><span><b>{c.name}.</b> <span className="text-muted">{c.descriptor}</span></span><span className="shrink-0 tnum">{Math.round(c.share * d.marks * 2) / 2}</span></li>)}</ul>
-          {past.length > 0 && <p className="mt-3 text-sm text-muted">Previous attempts: {past.slice(-5).map(p => `${p.total}/${p.max}`).join(', ')}</p>}
+          {past.filter(p => p.engine !== 'rule').length > 0 && <p className="mt-3 text-sm text-muted">Previous marked attempts: {past.filter(p => p.engine !== 'rule').slice(-5).map(p => `${p.total}/${p.max}${p.engine === 'self' ? ' (self)' : ''}`).join(', ')}</p>}
           <button className="btn-primary mt-4" onClick={() => setStarted(true)}><Icon name="clock" size={16} />Start the {d.minutes}-minute drill</button>
         </Section>
       ) : (
@@ -318,13 +325,20 @@ function DrillRunner({ id }: { id: string }) {
           <p className="text-sm tnum text-muted">{w} words</p>
           {res && (
             <div className="fade-in grid grid-cols-1 gap-4">
-              <Section title={res.total >= 0 ? `Score: ${res.total} / ${res.max}` : 'Self-marking needed'} right={<Pill tone={res.engine === 'ai' ? 'navy' : 'warn'}>{res.engine === 'ai' ? 'Marked by Claude' : 'Rule-based estimate'}</Pill>}>
+              <Section title={res.total >= 0 ? `Score: ${res.total} / ${res.max}` : 'Not marked yet: mark it yourself'} right={<Pill tone={res.engine === 'ai' ? 'navy' : 'warn'}>{res.engine === 'ai' ? 'Marked by Claude' : selfSaved ? 'Self-marked' : 'Not marked'}</Pill>}>
                 <CriteriaTable c={res.criteria} source={EXAM_RUBRICS[d.rubric].source} />
                 <p className="text-sm">{res.feedback}</p>
+                {res.total < 0 && (
+                  <div className="mt-4 grid gap-2 border-t border-line pt-3">
+                    <p className="text-sm font-medium">Your marks for each criterion (compare with the model answer first):</p>
+                    {res.criteria.map((c, i) => <div key={c.name} className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{c.name}</span><SelfMark value={selfMarks[i] ?? -1} max={c.max} onChange={v => setSelfMarks(m => { const n = [...m]; n[i] = v; return n })} /></div>)}
+                    <div><button className="btn-primary" disabled={selfSaved || res.criteria.some((_, i) => !(selfMarks[i] >= 0))} onClick={saveSelf}>{selfSaved ? 'Saved as self-marked' : 'Save my marks'}</button></div>
+                  </div>
+                )}
               </Section>
               {d.rubric !== 'bcs-translation-eb' && <Section title="Sentence clinic: fix your errors yourself"><SentenceClinic r={res.rule} /></Section>}
-              {item.model && <Section title="Model answer"><p className="whitespace-pre-wrap font-display">{item.model}</p></Section>}
-              <div><button className="btn-primary" onClick={() => { setStarted(false); setText(''); setRes(null); setLeft(d.minutes * 60) }}>New drill (different task)</button></div>
+              {item.model && <Section title="Model answer"><ModelNote /><p className="whitespace-pre-wrap font-display">{item.model}</p></Section>}
+              <div><button className="btn-primary" onClick={() => { setStarted(false); setText(''); setRes(null); setSelfMarks([]); setSelfSaved(false); setLeft(d.minutes * 60) }}>New drill (different task)</button></div>
             </div>
           )}
         </div>

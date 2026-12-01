@@ -62,13 +62,20 @@ export const ASSESSMENT: AssessSection[] = [
 export const ASSESS_ESSAY_PROMPT = 'In 120–180 words, answer: "Should students in Bangladesh be required to do an internship before graduating?" Give your opinion with at least two reasons.'
 
 /** Level from skill scores. Vocabulary alone cannot lift the level. */
-export function levelFromScores(s: SkillScores): 1 | 2 | 3 | 4 | 5 | 6 {
-  const composite = s.grammar * 0.25 + s.sentence * 0.2 + s.essay * 0.2 + s.paragraph * 0.15 + s.reading * 0.1 + s.vocabulary * 0.1
+/** Highest level each kind of writing evidence can support. Objective items alone cannot show
+ *  advanced writing; self-marking is useful but weaker evidence than independent marking. */
+export const LEVEL_CAP_BY_BASIS = { ai: 6, self: 4, pending: 3 } as const
+
+export function levelFromScores(s: SkillScores, basis: 'ai' | 'self' | 'pending' = s.essay === null ? 'pending' : 'ai'): 1 | 2 | 3 | 4 | 5 | 6 {
+  const weights: [keyof SkillScores, number][] = [['grammar', 0.25], ['sentence', 0.2], ['essay', 0.2], ['paragraph', 0.15], ['reading', 0.1], ['vocabulary', 0.1]]
+  const have = weights.filter(([k]) => typeof s[k] === 'number')
+  const composite = have.reduce((a, [k, w]) => a + (s[k] as number) * w, 0) / have.reduce((a, [, w]) => a + w, 0)
   let lvl: 1 | 2 | 3 | 4 | 5 | 6 = composite < 35 ? 1 : composite < 50 ? 2 : composite < 62 ? 3 : composite < 74 ? 4 : composite < 86 ? 5 : 6
   if (s.grammar < 50 && lvl > 2) lvl = 2
-  if (s.essay < 45 && lvl > 3) lvl = 3
-  if (lvl === 6 && (s.essay < 80 || s.grammar < 85)) lvl = 5
-  return lvl
+  if (s.essay !== null && s.essay < 45 && lvl > 3) lvl = 3
+  if (lvl === 6 && (s.essay === null || s.essay < 80 || s.grammar < 85)) lvl = 5
+  const cap = LEVEL_CAP_BY_BASIS[s.essay === null ? 'pending' : basis]
+  return Math.min(lvl, cap) as 1 | 2 | 3 | 4 | 5 | 6
 }
 
 export const LEVELS = [

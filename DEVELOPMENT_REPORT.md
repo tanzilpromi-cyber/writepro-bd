@@ -202,3 +202,17 @@ The AI coach could not be tested here (no runtime or API key in the build contai
 - The rule engine cannot judge meaning, argument quality or precise word choice. It still misses some error types, such as reflexive "back", "explain me" and "marry with", as well as subtle tense errors.
 - Bank exam formats vary by recruiter. "Focus Writing" is reported by secondary sources, not an official scheme. IBA does not publish a writing rubric; the IBA and bank rubrics here are teaching rubrics.
 - The Bangla text was reviewed for naturalness by the developer, not by a panel of native-speaker teachers. A teacher review is recommended.
+
+# Transformation Project
+
+- **M1 — Audit and plan:** `docs/M1_AUDIT_AND_PLAN.md`
+- **M1-R — Integrity fixes:** `docs/M1R_COMPLETION_REPORT.md`. Summary:
+  - no proficiency scores are produced without AI;
+  - levels are capped by the kind of writing evidence;
+  - self-assessment is clearly labelled;
+  - reading answers are no longer marked by length;
+  - curriculum versioning with catch-up;
+  - provenance labels on model answers;
+  - progress export, import and a printable report.
+
+  Tests: 36 unit/integrity tests, the content audit, and 6 browser suites.

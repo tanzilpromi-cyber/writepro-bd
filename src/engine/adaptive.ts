@@ -6,6 +6,7 @@ import { COLLOCATIONS } from '../data/program'
 import { LAB_ITEMS, TRANSLATIONS } from '../data/practice'
 import { lessonForTag } from './coach'
 import { mastery, TAG_LESSON as M_TAG_LESSON } from './mastery'
+import { scoredFeedback } from './scoring'
 import { retention, reviewCard, newWords, dueWords } from './learning'
 import { VOCAB } from '../data/vocab'
 import { mcq } from '../data/helpers'
@@ -59,14 +60,16 @@ export function profile(s: UserState): Profile {
   const sum = (b: BlockId) => recent.reduce((a, r) => { const x = r.blocks[b]; return x ? { c: a.c + x.correct, t: a.t + x.total } : a }, { c: 0, t: 0 })
   const g = sum('grammar'), tr = sum('transform'), rd = sum('reading')
   const writes = recent.map(r => r.writing).filter(Boolean) as NonNullable<SessionRecord['writing']>[]
-  const cats = (k: string) => writes.map(w => w.categories?.[k]).filter((x): x is number => typeof x === 'number')
-  const fb = s.feedback.slice(-10)
-  const grammarW = mean([...cats('grammar'), ...fb.map(f => f.categories.grammar ?? 0)])
+  // Criterion scores only from AI-marked writing; rule-engine records (including older saved ones) carry none.
+  const aiWrites = writes.filter(w => w.engine === 'ai')
+  const cats = (k: string) => aiWrites.map(w => w.categories?.[k]).filter((x): x is number => typeof x === 'number')
+  const fb = scoredFeedback(s.feedback).slice(-10)
+  const grammarW = mean([...cats('grammar'), ...fb.map(f => f.categories.grammar).filter((x): x is number => typeof x === 'number')])
   const grammarQ = pct(g.c, g.t)
   const tSecs = writes.reduce((a, w) => a + w.typingSeconds, 0), tWords = writes.reduce((a, w) => a + w.words, 0)
   const wpm = tSecs > 60 ? Math.round((tWords / (tSecs / 60)) * 10) / 10 : null
-  const stage3 = recent.filter(r => r.writing && dayPlan(s, r.day).phase.stage >= 3).map(r => r.writing!.categories)
-  const stage4 = recent.filter(r => r.writing && dayPlan(s, r.day).phase.stage >= 4).map(r => r.writing!.categories)
+  const stage3 = recent.filter(r => r.writing?.engine === 'ai' && (r.snapshot?.stage ?? dayPlan(s, r.day).phase.stage) >= 3).map(r => r.writing!.categories)
+  const stage4 = recent.filter(r => r.writing?.engine === 'ai' && (r.snapshot?.stage ?? dayPlan(s, r.day).phase.stage) >= 4).map(r => r.writing!.categories)
   const since = new Date(); since.setDate(since.getDate() - 14)
   const counts: Record<string, number> = {}
   for (const m of s.mistakeLog) if (m.date >= localDate(since)) counts[m.tag] = (counts[m.tag] ?? 0) + 1
@@ -102,10 +105,12 @@ export function sessionPlan(s: UserState, day = s.program?.day ?? 1): SessionPla
   const prof = profile(s)
   const last3 = sessionsList(s).filter(r => r.completedAt && r.day < day).slice(-3)
   const gAcc = last3.map(r => pct(r.blocks.grammar?.correct ?? 0, r.blocks.grammar?.total ?? 0)).filter((x): x is number => x !== null)
-  const wScores = last3.map(r => r.writing?.score).filter((x): x is number => typeof x === 'number')
+  const wScores = last3.filter(r => r.writing?.engine === 'ai').map(r => r.writing?.score).filter((x): x is number => typeof x === 'number')
   let mode: Mode = 'standard', modeReason = 'Following the planned curriculum.', modeReasonBn = 'পরিকল্পিত পাঠক্রম অনুযায়ী।', remedialLesson: string | undefined
   const rec = prof.recurring.find(r => r.count >= 3 && r.tag !== 'reading' && r.lesson && lessonById(r.lesson))
-  if (rec) { mode = 'remedial'; remedialLesson = rec.lesson; modeReason = `Remedial: ${rec.count} ${rec.area.toLowerCase()} errors in the last 14 days. Today's grammar block starts with a targeted review lesson.`; modeReasonBn = `সংশোধনী পাঠ: গত ১৪ দিনে ${rec.area} বিষয়ে ${rec.count}টি ভুল হয়েছে। তাই আজকের ব্যাকরণ অংশ এই বিষয়ের পুনরালোচনা দিয়ে শুরু হবে।` }
+  const catchUp = plan.type !== 'exam' ? s.program?.catchUp?.find(id => lessonById(id)) : undefined
+  if (catchUp) { mode = 'remedial'; remedialLesson = catchUp; modeReason = `Catch-up: the curriculum was updated, and "${lessonById(catchUp)!.title}" now comes before today in the plan. You have not met it yet, so today's grammar block starts with it.`; modeReasonBn = `পূর্বের পাঠ: পাঠক্রম হালনাগাদ হওয়ায় "${lessonById(catchUp)!.titleBn}" এখন আজকের আগের দিনে পড়েছে। আপনি এটি এখনও পড়েননি, তাই আজকের ব্যাকরণ অংশ এটি দিয়ে শুরু হবে।` }
+  else if (rec) { mode = 'remedial'; remedialLesson = rec.lesson; modeReason = `Remedial: ${rec.count} ${rec.area.toLowerCase()} errors in the last 14 days. Today's grammar block starts with a targeted review lesson.`; modeReasonBn = `সংশোধনী পাঠ: গত ১৪ দিনে ${rec.area} বিষয়ে ${rec.count}টি ভুল হয়েছে। তাই আজকের ব্যাকরণ অংশ এই বিষয়ের পুনরালোচনা দিয়ে শুরু হবে।` }
   else {
     const weak = taughtLessons(s, day - 6).map(id => ({ id, m: mastery(s, id) })).find(x => x.m.status === 'review' || (x.m.evidence >= 4 && (x.m.score ?? 100) < 60))
     if (weak) { mode = 'remedial'; remedialLesson = weak.id; modeReason = `Foundation check: "${lessonById(weak.id)!.title}" is not yet mastered (${weak.m.score}% on your last ${Math.min(8, weak.m.evidence)} attempts). It is reviewed before new material so no foundation is skipped.`; modeReasonBn = `ভিত্তি যাচাই: "${lessonById(weak.id)!.title}" এখনও আয়ত্ত হয়নি (শেষ ${Math.min(8, weak.m.evidence)} চেষ্টায় ${weak.m.score}%)। নতুন বিষয়ের আগে এটি আবার অনুশীলন করা হবে, যাতে কোনো ভিত্তি বাদ না পড়ে।` }
@@ -312,8 +317,8 @@ export function evidenceSkills(s: UserState): SkillEvidence[] {
   const from = localDate(since)
   const acts = s.activity.filter(a => a.date >= from)
   const answered = acts.reduce((a, d) => a + d.answered, 0), correct = acts.reduce((a, d) => a + d.correct, 0)
-  const fb = s.feedback.filter(f => f.at.slice(0, 10) >= from)
-  const writings = sessionsList(s).filter(r => r.date >= from && r.writing?.text && r.writing.score !== undefined)
+  const fb = scoredFeedback(s.feedback).filter(f => f.at.slice(0, 10) >= from)
+  const writings = sessionsList(s).filter(r => r.date >= from && r.writing?.text && r.writing.engine !== undefined)
   const texts = [...writings.map(r => r.writing!.text), ...s.docs.filter(d => d.updatedAt.slice(0, 10) >= from).map(d => d.text)].join(' \n ')
   const totalWords = texts.split(/\s+/).filter(Boolean).length
   const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null)
@@ -328,13 +333,14 @@ export function evidenceSkills(s: UserState): SkillEvidence[] {
   const g = cat('grammar'), st = cat('structure'), org = fb.filter(f => f.words >= 80).map(f => Math.round(((f.categories.organization ?? 0) + (f.categories.coherence ?? 0) + (f.categories.cohesion ?? 0)) / 3))
   const ansAcc = answered >= 20 ? Math.round((correct / answered) * 100) : null
   return [
-    { key: 'grammar', label: 'Grammar accuracy', labelBn: 'ব্যাকরণের নির্ভুলতা', value: g.length >= 3 ? (ansAcc !== null ? Math.round(avg(g)! * 0.6 + ansAcc * 0.4) : avg(g)) : null,
-      basis: `${g.length} evaluated writing sample(s)${ansAcc !== null ? ` and ${answered} practice answers (${ansAcc}% correct)` : ''}, last 28 days`, need: g.length < 3 ? `${3 - g.length} more evaluated writing sample(s)` : undefined, needBn: g.length < 3 ? `আরও ${3 - g.length}টি মূল্যায়িত লেখা` : undefined },
+    { key: 'grammar', label: 'Grammar accuracy', labelBn: 'ব্যাকরণের নির্ভুলতা', value: g.length >= 3 ? (ansAcc !== null ? Math.round(avg(g)! * 0.6 + ansAcc * 0.4) : avg(g)) : ansAcc,
+      basis: g.length >= 3 ? `${g.length} AI-marked writing sample(s)${ansAcc !== null ? ` and ${answered} practice answers (${ansAcc}% correct)` : ''}, last 28 days` : ansAcc !== null ? `${answered} practice answers only (${ansAcc}% correct), last 28 days; grammar in your own writing needs AI marking` : 'practice answers and AI-marked writing, last 28 days',
+      need: g.length < 3 && ansAcc === null ? `${Math.max(0, 20 - answered)} more practice answers` : undefined, needBn: g.length < 3 && ansAcc === null ? `আরও ${Math.max(0, 20 - answered)}টি অনুশীলনের উত্তর` : undefined },
     { key: 'vocab', label: 'Vocabulary usage', labelBn: 'শব্দের ব্যবহার', value: vocabUse,
       basis: `${usedWords.length} of ${studied.length} studied words and ${usedCols.length} of ${studiedCols.length} collocations used in ${totalWords} words of your own writing`, need: vocabUse === null ? (totalWords < 150 ? `${150 - totalWords} more words of writing` : 'at least 5 studied words or collocations') : undefined, needBn: vocabUse === null ? (totalWords < 150 ? `আরও ${150 - totalWords} শব্দের লেখা` : 'অন্তত ৫টি শেখা শব্দ বা কলোকেশন') : undefined },
     { key: 'sentence', label: 'Sentence construction', labelBn: 'বাক্য গঠন', value: st.length >= 3 ? avg(st) : null,
-      basis: `sentence-structure scores from ${st.length} evaluated piece(s): variety, complex sentences, run-ons and fragments`, need: st.length < 3 ? `${3 - st.length} more evaluated writing sample(s)` : undefined, needBn: st.length < 3 ? `আরও ${3 - st.length}টি মূল্যায়িত লেখা` : undefined },
+      basis: `sentence control in ${st.length} AI-marked piece(s)`, need: st.length < 3 ? `${3 - st.length} more AI-marked writing sample(s)` : undefined, needBn: st.length < 3 ? `আরও ${3 - st.length}টি AI-মূল্যায়িত লেখা` : undefined },
     { key: 'paragraph', label: 'Paragraph organisation', labelBn: 'অনুচ্ছেদ সংগঠন', value: org.length >= 2 ? avg(org) : null,
-      basis: `organisation, coherence and cohesion in ${org.length} piece(s) of 80+ words`, need: org.length < 2 ? `${2 - org.length} more evaluated piece(s) of 80+ words` : undefined, needBn: org.length < 2 ? `৮০+ শব্দের আরও ${2 - org.length}টি মূল্যায়িত লেখা` : undefined },
+      basis: `organisation, coherence and cohesion in ${org.length} AI-marked piece(s) of 80+ words`, need: org.length < 2 ? `${2 - org.length} more AI-marked piece(s) of 80+ words` : undefined, needBn: org.length < 2 ? `৮০+ শব্দের আরও ${2 - org.length}টি AI-মূল্যায়িত লেখা` : undefined },
   ]
 }

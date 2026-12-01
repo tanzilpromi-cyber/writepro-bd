@@ -1,4 +1,5 @@
-import type { LevelNum, MonthlyResult, Question, SkillScores, UserState } from '../types'
+import type { LevelNum, MonthlyResult, Question, SkillScores, UserState, WritingBasis } from '../types'
+import { selfCategories } from './scoring'
 import { lessonById } from '../data'
 import { VOCAB } from '../data/vocab'
 import { PASSAGES } from '../data/reading'
@@ -48,6 +49,35 @@ export function buildMonthlyExam(s: UserState, month: number): MonthlyExam {
 
 export function examPassage(e: MonthlyExam) { return PASSAGES.find(p => p.id === e.passageId)! }
 
+/** Objective-only components of a monthly exam (from answer keys), kept so the result can be
+ *  recomputed when the writing is marked later (self-assessment or AI). */
+export interface MonthlyItems { grammar: number; sentence: number; vocab: number; reading: number }
+
+/** Combine objective items with the writing evidence that actually exists (M1-R). */
+export function composeMonthly(items: MonthlyItems, basis: WritingBasis, cats: Partial<Record<string, number>>, overall: number | null, month: number, prev: LevelNum) {
+  const has = (k: string) => basis !== 'pending' && typeof cats[k] === 'number'
+  const mean = (ks: string[]) => { const v = ks.filter(has).map(k => cats[k] as number); return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null }
+  const scores: SkillScores = {
+    grammar: Math.round(has('grammar') ? items.grammar * 0.6 + (cats.grammar as number) * 0.4 : items.grammar),
+    sentence: Math.round(has('structure') ? items.sentence * 0.5 + (cats.structure as number) * 0.5 : items.sentence),
+    vocabulary: Math.round(has('vocabulary') ? items.vocab * 0.7 + (cats.vocabulary as number) * 0.3 : items.vocab),
+    paragraph: basis === 'pending' ? null : mean(['organization', 'coherence', 'cohesion']),
+    reading: items.reading,
+    essay: basis === 'pending' ? null : overall,
+  }
+  const computed = levelFromScores(scores, basis)
+  const cap = LEVEL_CAP[month - 1]
+  let level: LevelNum = Math.min(computed, cap) as LevelNum
+  if (basis === 'ai') {
+    // A task that cannot measure above `cap` must not demote a learner already proven above it if they performed at the cap.
+    if (prev > cap && computed >= cap) level = prev
+  } else {
+    // Without independent marking, the result cannot lower a level already shown, and can raise it only up to the basis cap.
+    level = Math.max(level, Math.min(prev, cap)) as LevelNum
+  }
+  return { scores, level, provisional: basis !== 'ai' }
+}
+
 export function scoreMonthly(s: UserState, e: MonthlyExam, answers: Record<string, boolean>, readingCorrect: number, ev: CoachResult, text: string): MonthlyResult {
   const obj = e.objective.map(q => ({ q, ok: !!answers[q.id] }))
   const gramItems = obj.filter(x => !x.q.tag || !SENTENCE_TAGS.includes(x.q.tag))
@@ -55,44 +85,55 @@ export function scoreMonthly(s: UserState, e: MonthlyExam, answers: Record<strin
   const pct = (xs: { ok: boolean }[]) => (xs.length ? Math.round((xs.filter(x => x.ok).length / xs.length) * 100) : null)
   const vocabPct = pct(e.vocab.map(q => ({ ok: !!answers[q.id] }))) ?? 0
   const ret = retention(s)
-  const c = ev.categories
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0
-  const lengthFactor = words >= e.writing.minWords ? 1 : Math.max(0.4, words / e.writing.minWords)
-  const scores: SkillScores = {
-    grammar: Math.round(((pct(gramItems) ?? pct(obj) ?? 0) * 0.6) + c.grammar * 0.4),
-    sentence: Math.round(((pct(sentItems) ?? pct(obj) ?? 0) * 0.5) + c.structure * 0.5),
-    vocabulary: Math.round(ret === null ? vocabPct * 0.7 + c.vocabulary * 0.3 : vocabPct * 0.5 + ret * 0.2 + c.vocabulary * 0.3),
-    paragraph: Math.round(((c.organization + c.coherence + c.cohesion) / 3) * lengthFactor),
+  const items: MonthlyItems = {
+    grammar: pct(gramItems) ?? pct(obj) ?? 0,
+    sentence: pct(sentItems) ?? pct(obj) ?? 0,
+    vocab: Math.round(ret === null ? vocabPct : vocabPct * 0.7 + ret * 0.3),
     reading: Math.round((readingCorrect / 3) * 100),
-    essay: Math.round(ev.overall * lengthFactor),
   }
-  const computed = levelFromScores(scores)
-  const cap = LEVEL_CAP[e.month - 1]
-  const prev = s.program?.monthly.slice(-1)[0]?.level ?? s.assessment?.level ?? 1
-  let level: LevelNum = Math.min(computed, cap) as LevelNum
-  // A task that cannot measure above `cap` must not demote a learner already proven above it if they performed at the cap.
-  if (prev > cap && computed >= cap) level = prev
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0
+  const basis: WritingBasis = ev.engine === 'ai' && ev.overall !== null ? 'ai' : 'pending'
+  const prev = (s.program?.monthly.slice(-1)[0]?.level ?? s.assessment?.level ?? 1) as LevelNum
+  const { scores, level, provisional } = composeMonthly(items, basis, ev.categories, ev.overall, e.month, prev)
   const a = analyse(text)
-  const weakSkills = (Object.keys(scores) as (keyof SkillScores)[]).sort((x, y) => scores[x] - scores[y]).filter(k => scores[k] < 75).slice(0, 3)
   const since = new Date(); since.setDate(since.getDate() - 30)
   const tagCounts: Record<string, number> = {}
   for (const m of s.mistakeLog) if (m.date >= localDate(since)) tagCounts[m.tag] = (tagCounts[m.tag] ?? 0) + 1
   for (const er of ev.errors) if (er.severity === 'error') tagCounts[er.tag] = (tagCounts[er.tag] ?? 0) + 1
   const topTags = Object.entries(tagCounts).sort((x, y) => y[1] - x[1]).slice(0, 3)
-  const SK: Record<keyof SkillScores, string> = { grammar: 'grammar accuracy', sentence: 'sentence construction', vocabulary: 'vocabulary', paragraph: 'paragraph organisation', reading: 'reading and analysis', essay: 'overall writing quality' }
+  const weakSkills = weakOf(scores)
   const next = Math.min(12, e.month + 1)
   const roadmap = [
     `Month ${next}: ${phaseOfMonth(next).title} — daily writing focus: ${phaseOfMonth(next).writingLabel.toLowerCase()}.`,
     ...weakSkills.map(k => `Extra daily time on ${SK[k]} (scored ${scores[k]}). The session planner will shift minutes toward it automatically.`),
     ...topTags.filter(([t]) => lessonForTag(t)).map(([t, n]) => `Remedial review: ${lessonForTag(t)!.area} (${n} errors this month) — lesson ${lessonById(lessonForTag(t)!.lesson)?.title ?? ''}.`),
-    a.complexShare < 0.25 && words > 40 ? 'Sentence variety: aim for at least one complex sentence in every three.' : 'Keep varying sentence structure; maintain at least one complex sentence in every three.',
+    ...(basis === 'pending' ? ['Your writing has not been marked yet. Mark it yourself against the rubric on the report page (or with AI when available); until then your level is provisional.'] : []),
   ]
   return {
-    month: e.month, date: new Date().toISOString(), scores, writingScore: ev.overall, writingCategories: ev.categories,
+    month: e.month, date: new Date().toISOString(), scores, items, writingScore: basis === 'ai' ? ev.overall : null, writingCategories: basis === 'ai' ? (ev.categories as Record<string, number>) : {},
+    writingBasis: basis, provisional, errorsPer100: ev.detected.per100,
     complexity: { avgLen: Math.round(a.avgLen * 10) / 10, complexShare: Math.round(a.complexShare * 100) / 100, transitions: a.transitions.length, words },
     level, engine: ev.engine, objective: { correct: obj.filter(x => x.ok).length + e.vocab.filter(q => answers[q.id]).length, total: obj.length + e.vocab.length },
     readingCorrect, weaknesses: [...weakSkills.map(k => SK[k]), ...topTags.map(([t]) => lessonForTag(t)?.area ?? t)], roadmap, writingText: text,
   }
+}
+
+const SK: Record<keyof SkillScores, string> = { grammar: 'grammar accuracy', sentence: 'sentence construction', vocabulary: 'vocabulary', paragraph: 'paragraph organisation', reading: 'reading and analysis', essay: 'overall writing quality' }
+function weakOf(scores: SkillScores) {
+  return (Object.keys(scores) as (keyof SkillScores)[]).filter(k => typeof scores[k] === 'number').sort((x, y) => (scores[x] as number) - (scores[y] as number)).filter(k => (scores[k] as number) < 75).slice(0, 3)
+}
+
+/** Apply the learner's self-assessment to a monthly result whose writing was not marked. */
+export function applySelfMarkToMonthly(s: UserState, month: number, bands: Record<string, number>, score: number) {
+  const list = s.program?.monthly ?? []
+  const i = list.findIndex(m => m.month === month)
+  if (i < 0) return
+  const r = list[i]
+  if (r.writingBasis === 'ai' || !r.items) return
+  const prev = (list[i - 1]?.level ?? s.assessment?.level ?? 1) as LevelNum
+  const cats = selfCategories(bands)
+  const { scores, level, provisional } = composeMonthly(r.items, 'self', cats, score, month, prev)
+  list[i] = { ...r, scores, level, provisional, writingBasis: 'self', writingScore: score, writingCategories: cats, selfBands: bands, weaknesses: [...weakOf(scores).map(k => SK[k]), ...r.weaknesses.filter(w => !Object.values(SK).includes(w))] }
 }
 
 export function baselineComplexity(s: UserState) {

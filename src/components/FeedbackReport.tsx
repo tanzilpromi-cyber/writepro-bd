@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useL } from '../i18n'
-import { CATEGORIES, type CoachResult } from '../engine/coach'
+import { CATEGORIES, NOT_ASSESSED_BY_RULES, type CoachResult } from '../engine/coach'
 import { lessonById } from '../data'
 import { href } from '../router'
 import { Bar, BnNote, Pill, Ring, Section } from './ui'
@@ -25,25 +25,42 @@ export function FeedbackReport({ r }: { r: CoachResult }) {
   return (
     <div className="grid gap-6 fade-in">
       <div className={`rounded-lg border px-4 py-3 text-sm ${r.engine === 'ai' ? 'border-navy/30 bg-navy-soft/50' : 'border-warn/30 bg-warn/5'}`}>
-        <div className="mb-1 flex items-center gap-2 font-semibold">{r.engine === 'ai' ? <><Icon name="sparkle" size={16} />AI evaluation</> : <><Icon name="info" size={16} />Rule-based estimate (not AI)</>}</div>
+        <div className="mb-1 flex items-center gap-2 font-semibold">{r.engine === 'ai' ? <><Icon name="sparkle" size={16} />AI evaluation</> : <><Icon name="info" size={16} />Rule-based check (not AI, no score)</>}</div>
         {r.engineNote}
       </div>
 
+      {r.overall !== null ? (
       <Section>
         <div className="grid items-center gap-6 md:grid-cols-[auto_1fr]">
           <div className="flex flex-col items-center gap-2"><Ring value={r.overall} label={String(r.overall)} sub="out of 100" />
             <span className="text-xs text-muted">{r.overall >= 85 ? 'Strong exam answer' : r.overall >= 70 ? 'Solid, competent writing' : r.overall >= 55 ? 'Developing' : 'Needs focused work'}</span></div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {CATEGORIES.map(([k, label]) => (
+            {CATEGORIES.filter(([k]) => typeof r.categories[k] === 'number').map(([k, label]) => { const v = r.categories[k]!; return (
               <div key={k} className="grid grid-cols-[1fr_2.2rem] items-center gap-x-3 gap-y-1">
-                <span className="text-sm text-muted">{label}</span><span className="text-right text-sm font-medium tnum">{r.categories[k]}</span>
-                <Bar value={r.categories[k]} tone={r.categories[k] >= 75 ? 'good' : r.categories[k] >= 55 ? 'navy' : 'warn'} className="col-span-2" />
-              </div>
-            ))}
+                <span className="text-sm text-muted">{label}</span><span className="text-right text-sm font-medium tnum">{v}</span>
+                <Bar value={v} tone={v >= 75 ? 'good' : v >= 55 ? 'navy' : 'warn'} className="col-span-2" />
+              </div>) })}
           </div>
         </div>
-        {r.stats && <p className="mt-4 text-xs text-muted tnum">{r.stats.words} words · {r.stats.sentences} sentences · {r.stats.paragraphs} paragraph(s) · average sentence {r.stats.avgLen.toFixed(1)} words · {Math.round(r.stats.complexShare * 100)}% complex sentences · {r.stats.transitions.length} different linking words</p>}
+        {r.stats && <p className="mt-4 text-xs text-muted tnum">{r.stats.words} words · {r.stats.sentences} sentences · {r.stats.paragraphs} paragraph(s)</p>}
       </Section>
+      ) : (
+      <Section title={L('What was checked', 'কী যাচাই করা হয়েছে')}>
+        <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
+          <div className="rounded-lg bg-sunken px-5 py-4 text-center">
+            <p className="font-display text-4xl font-semibold tnum">{r.detected.errors}</p>
+            <p className="text-xs text-muted">{L('errors detected', 'ভুল শনাক্ত হয়েছে')}</p>
+            <p className="mt-1 text-xs text-muted tnum">{r.detected.per100} {L('per 100 words', 'প্রতি ১০০ শব্দে')}</p>
+          </div>
+          <div className="text-sm">
+            <p>{L('No score is given: the rule engine cannot understand meaning, so a number would not be a fair measure of your writing.', 'কোনো নম্বর দেওয়া হয়নি: রুল-ভিত্তিক ইঞ্জিন অর্থ বোঝে না, তাই নম্বর দিলে তা আপনার লেখার ন্যায্য মূল্যায়ন হতো না।')}</p>
+            <p className="mt-2 font-medium">{L('Not assessed without AI:', 'AI ছাড়া মূল্যায়ন করা হয়নি:')}</p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">{NOT_ASSESSED_BY_RULES.map(([k, label]) => <li key={k}><Pill>{label}</Pill></li>)}</ul>
+            {r.stats && <p className="mt-3 text-xs text-muted tnum">{r.stats.words} words · {r.stats.sentences} sentences · {r.stats.paragraphs} paragraph(s)</p>}
+          </div>
+        </div>
+      </Section>
+      )}
 
       <Section title={L('A–C. Your writing', 'ক–গ. আপনার লেখা')} right={
         <div className="flex rounded-md border border-line p-0.5 text-xs" role="tablist">

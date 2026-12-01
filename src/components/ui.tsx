@@ -232,3 +232,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 export const wordCount = (s: string) => (s.trim().match(/[A-Za-z0-9ঀ-৿'’-]+/g) ?? []).length
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+
+/** Honest provenance label for every model / sample answer (M1-R, P0-4). */
+export const MODEL_NOTE = 'Written by the course authors as a model, not an official answer, and not yet reviewed by an independent teacher.'
+export function ModelNote() { return <p className="mb-1 text-[11px] leading-snug text-faint">{MODEL_NOTE}</p> }

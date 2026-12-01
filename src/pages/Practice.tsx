@@ -139,7 +139,7 @@ export default function Practice({ param }: { param?: string }) {
   }, [param]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const doc = param && !param.startsWith('new-') ? state.docs.find(d => d.id === param) : undefined
-  const scored = state.docs.filter(d => d.score !== undefined)
+  const scored = state.docs.filter(d => d.score !== undefined && d.scoreBy === 'ai')
   const stats = useMemo(() => ({
     pieces: state.docs.filter(d => d.text.trim()).length,
     words: state.docs.reduce((a, d) => a + wordCount(d.text), 0),
@@ -178,7 +178,7 @@ export default function Practice({ param }: { param?: string }) {
                 <span className="block truncate font-medium">{d.title || 'Untitled'}</span>
                 <span className="block text-xs text-muted">{d.kind} · {wordCount(d.text)} words · edited {new Date(d.updatedAt).toLocaleDateString()}{d.revisions.length ? ` · ${d.revisions.length} revisions` : ''}</span>
               </a>
-              {d.score !== undefined && <Pill tone={d.score >= 75 ? 'good' : d.score >= 55 ? 'navy' : 'warn'}>{d.score}</Pill>}
+              {d.score !== undefined && d.scoreBy === 'ai' && <Pill tone={d.score >= 75 ? 'good' : d.score >= 55 ? 'navy' : 'warn'}>{d.score}</Pill>}
               <DeleteDoc id={d.id} />
             </li>
           ))}

@@ -6,14 +6,7 @@ export interface RubricMark { total: number; max: number; criteria: CriterionMar
 
 const round = (x: number) => Math.round(x * 2) / 2
 
-function formatScore(text: string, rubric: RubricId) {
-  const t = text.toLowerCase()
-  if (rubric === 'bcs-letter') return [/the editor/, /subject/, /publish/, /yours faithfully/].filter(r => r.test(t)).length / 4
-  if (rubric === 'bank-report') return [/purpose|introduction/, /finding/, /conclusion/, /recommend/].filter(r => r.test(t)).length / 4
-  return [/dear|to\b|the editor|subject/, /sincerely|faithfully|regards/].filter(r => r.test(t)).length / 2
-}
-
-/** Mark an exam answer against its exam-specific rubric. AI when available, else a rule-based estimate. */
+/** Mark an exam answer against its exam-specific rubric with AI. Without AI the answer is left unmarked (total -1) for self-marking. */
 export async function markByRubric(opts: { rubric: RubricId; marks: number; task: string; source?: string; answer: string; minWords?: number; maxWords?: number; kind: WritingKind; useAi: boolean; apiKey?: string }): Promise<RubricMark> {
   const rb = EXAM_RUBRICS[opts.rubric]
   const words = opts.answer.trim() ? opts.answer.trim().split(/\s+/).length : 0
@@ -36,16 +29,15 @@ Answer:
         return { name: c.name, max, marks: Math.max(0, Math.min(max, round(Number(got?.marks) || 0))), comment: got?.comment }
       })
       return { total: round(criteria.reduce((a, c) => a + c.marks, 0)), max: opts.marks, criteria, feedback: String(r.feedback ?? ''), engine: 'ai', rule }
-    } catch { /* fall back to rule estimate */ }
+    } catch { /* AI failed: leave unmarked for self-marking */ }
   }
-  // Rule-based estimate: each criterion from the matching evaluation categories.
-  const lengthOk = (!opts.minWords || words >= opts.minWords) && (!opts.maxWords || words <= opts.maxWords * 1.05)
-  const lengthScore = !words ? 0 : lengthOk ? 1 : opts.minWords && words < opts.minWords ? Math.max(0.2, words / opts.minWords) : 0.5
-  const criteria = rb.criteria.map(c => {
-    const max = round(c.share * opts.marks)
-    const vals = c.basis.map(b => b === 'length' ? lengthScore * 100 : b === 'format' ? formatScore(opts.answer, opts.rubric) * 100 : rule.categories[b])
-    const pct = isBangla || !words ? 0 : vals.reduce((a, b) => a + b, 0) / vals.length / 100
-    return { name: c.name, max, marks: round(pct * max) }
-  })
-  return { total: isBangla ? -1 : round(criteria.reduce((a, c) => a + c.marks, 0)), max: opts.marks, criteria, feedback: isBangla ? 'Bangla translations cannot be marked automatically without AI. Compare with the model and mark yourself.' : 'Rule-based estimate (not AI): grammar and structure are measured, but content and argument cannot be judged. Use AI marking for a reliable score.', engine: 'rule', rule }
+  // No AI: the answer is not given marks. Marks for content, organisation and language need a
+  // reader who understands the answer, so the learner self-marks against the criteria (M1-R).
+  const errs = rule.errors.filter(e => e.severity === 'error')
+  const lengthNote = opts.minWords && words < opts.minWords ? ` It is shorter than the ${opts.minWords}-word guidance (${words} words).` : opts.maxWords && words > opts.maxWords * 1.05 ? ` It is longer than the ${opts.maxWords}-word limit (${words} words).` : ''
+  const criteria = rb.criteria.map(c => ({ name: c.name, max: round(c.share * opts.marks), marks: -1, comment: c.descriptor }))
+  return { total: -1, max: opts.marks, criteria, engine: 'rule', rule,
+    feedback: isBangla
+      ? 'Bangla translations cannot be marked automatically without AI. Compare with the model answer and mark yourself against the criteria.'
+      : `Not marked: without AI, nobody has read your answer for content, organisation or language, so no marks are given. The rule check found ${errs.length} detectable error(s)${errs.length ? ` (${[...new Set(errs.map(e => e.tag))].slice(0, 4).join(', ')})` : ''}.${lengthNote} Compare your answer with the model answer and award your own marks against each criterion; they will be labelled self-marked.` }
 }

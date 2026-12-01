@@ -16,8 +16,10 @@ import Progress from './pages/Progress'
 import Preferences from './pages/Preferences'
 import Session from './pages/Session'
 import Program from './pages/Program'
+import LearnerReport from './pages/LearnerReport'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { TypingTracker } from './components/TypingTracker'
+import { CurriculumSync } from './components/CurriculumSync'
 
 export default function App() {
   const { page, param } = useRoute()
@@ -38,8 +40,9 @@ export default function App() {
       case 'preferences': return <Preferences />
       case 'daily': case 'today': return <Session />
       case 'program': case 'exam': case 'report': return <Program page={page} param={param} />
+      case 'learnerreport': return <LearnerReport />
       default: return <Dashboard />
     }
   })()
-  return <Layout page={page}><TypingTracker /><ErrorBoundary key={page + (param ?? '')}>{body}</ErrorBoundary></Layout>
+  return <Layout page={page}><TypingTracker /><CurriculumSync /><ErrorBoundary key={page + (param ?? '')}>{body}</ErrorBoundary></Layout>
 }

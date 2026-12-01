@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore, logWords } from '../store/store'
 import { useT } from '../i18n'
 import { href } from '../router'
-import { BiText, BnNote, Empty, PageHeader, Pill, QuestionCard, Section, wordCount } from '../components/ui'
+import { BiText, BnNote, Empty, PageHeader, Pill, QuestionCard, Section, wordCount, ModelNote } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { lessonById, moduleById } from '../data'
 import { sendToCoach } from '../lib/handoff'
@@ -39,6 +39,7 @@ function Independent({ task, lesson }: { task: WriteTask; lesson: LessonT }) {
       {shown && (
         <div className="fade-in rounded-lg border border-navy/25 bg-navy-soft/40 p-4">
           <div className="eyebrow mb-1">Model answer</div>
+          <ModelNote />
           <p className="whitespace-pre-wrap font-display text-[1.02rem] leading-relaxed">{task.model}</p>
           <p className="mt-3 text-sm text-muted">Compare structure first: does your answer do the same job (reason, example, link)? Your wording can be different and still be excellent.</p>
           <BnNote text="মডেলটি মুখস্থ করবেন না। দেখুন এর গঠন কীভাবে কাজ করছে, তারপর নিজের ভাষায় আবার লিখুন।" />

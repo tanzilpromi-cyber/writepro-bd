@@ -6,6 +6,8 @@ import { useAiAvailable } from '../components/AiAssist'
 import type { Goal, SupportMode } from '../types'
 import { useL } from '../i18n'
 import { useInstall } from '../lib/pwa'
+import { buildExport, downloadText, exportFileName, inFrame, parseImport } from '../lib/exportData'
+import { href } from '../router'
 
 const MODES: { m: SupportMode; title: string; en: string; bn: string }[] = [
   { m: 'beginner', title: 'Beginner mode', en: 'Detailed Bangla explanations shown alongside English lessons.', bn: 'ইংরেজি পাঠের পাশাপাশি বিস্তারিত বাংলা ব্যাখ্যা।' },
@@ -63,7 +65,7 @@ export default function Preferences() {
         <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
         <details className="mt-3 text-sm" open={!ai.available && !ai.checking}>
           <summary className="cursor-pointer font-medium text-navy">Self-hosted: use an Anthropic API key</summary>
-          <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit.</p>
+          <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit. This is an interim option: a server-side connection, where no key is kept in the browser, is planned.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input id="p-key" type="password" autoComplete="off" className="input max-w-sm" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" aria-label="Anthropic API key" />
             <button className="btn-primary" onClick={() => { update(s => { s.apiKey = key.trim() || undefined }); setMsg(key.trim() ? 'Key saved on this device.' : 'Key removed.') }}>Save key</button>
@@ -73,14 +75,54 @@ export default function Preferences() {
       </Section>
 
       <Section title="Your data">
-        <p className="text-sm text-muted">{syncStatus === 'local' ? 'Progress is saved in this browser.' : 'Progress is saved in this browser and synced privately to your claude.ai account, so it follows you across devices.'}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <p className="text-sm text-muted">{syncStatus === 'local' ? 'Progress is saved in this browser only. Export it regularly as a backup, or to move it to another device.' : 'Progress is saved in this browser and synced privately to your claude.ai account, so it follows you across devices.'}</p>
+        <DataTools />
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           {!confirmReset ? <button className="btn-ghost text-bad" onClick={() => setConfirmReset(true)}>Reset all progress</button> : (
             <span className="flex flex-wrap items-center gap-2 text-sm">This deletes lessons, writing, vocabulary and exam history.
               <button className="btn-primary bg-bad" onClick={() => { replace({ ...defaultState(), apiKey: state.apiKey }); setConfirmReset(false); setMsg('All progress was reset.') }}>Yes, reset everything</button>
               <button className="btn-quiet" onClick={() => setConfirmReset(false)}>Cancel</button></span>)}
         </div>
       </Section>
+    </div>
+  )
+}
+
+function DataTools() {
+  const { state, replace } = useStore()
+  const [copied, setCopied] = useState<string | null>(null)
+  const [pending, setPending] = useState<null | { state: import('../types').UserState; summary: string }>(null)
+  const [err, setErr] = useState('')
+  const [done, setDone] = useState('')
+  function doExport() {
+    const text = buildExport(state)
+    if (!inFrame() && downloadText(exportFileName(state), text)) { setDone('Progress file saved to your downloads.'); return }
+    // Inside the claude.ai viewer downloads are blocked: copy the data instead.
+    setCopied(text)
+    navigator.clipboard?.writeText(text).then(() => setDone('Progress data copied. Paste it into a text file and save it as .json.'), () => setDone('Select the text below and copy it into a file.'))
+  }
+  function load(text: string) {
+    setErr(''); setDone('')
+    const r = parseImport(text, state.apiKey)
+    if (!r.ok) { setErr(r.error); return }
+    setPending({ state: r.state, summary: r.summary })
+  }
+  return (
+    <div className="mt-3 grid gap-3 text-sm">
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-ghost" onClick={doExport}>Export progress</button>
+        <label className="btn-ghost cursor-pointer">Import progress<input type="file" accept="application/json,.json" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; if (f) load(await f.text()); e.target.value = '' }} /></label>
+        <a className="btn-ghost" href={href('learnerreport')}>Progress report</a>
+      </div>
+      {copied && <textarea className="input h-24 font-mono text-xs" readOnly value={copied} onFocus={e => e.target.select()} aria-label="Exported progress data" />}
+      {!copied && <details><summary className="cursor-pointer text-muted">Import by pasting the data instead</summary><textarea className="input mt-2 h-24 font-mono text-xs" placeholder="Paste exported progress data here" onChange={e => e.target.value.trim().startsWith('{') && load(e.target.value)} aria-label="Paste progress data" /></details>}
+      {pending && (
+        <div className="rounded-md border border-warn/40 bg-warn/5 p-3">
+          <p><b>Replace your current progress with this file?</b> {pending.summary}. Your current progress on this device will be overwritten; export it first if you want to keep it.</p>
+          <div className="mt-2 flex gap-2"><button className="btn-primary" onClick={() => { replace(pending.state); setPending(null); setDone('Progress imported.') }}>Yes, import</button><button className="btn-quiet" onClick={() => setPending(null)}>Cancel</button></div>
+        </div>)}
+      {err && <p className="text-bad">{err}</p>}
+      {done && <p className="text-good">{done}</p>}
     </div>
   )
 }

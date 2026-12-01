@@ -89,6 +89,12 @@ export default function Dashboard() {
 
   return (
     <div className="grid gap-6 fade-in">
+      {(() => { const log = p?.versionLog?.slice(-1)[0]; if (!log || log.seen) return null; return (
+        <div className="rounded-lg border border-navy/30 bg-navy-soft/40 p-4 text-sm" role="status">
+          <b>{L('The curriculum was updated.', 'পাঠক্রম হালনাগাদ করা হয়েছে।')}</b>{' '}
+          {L(`Nothing you have done was removed. ${log.added.length} lesson(s) that now come before Day ${log.day} and that you have not met will be taught as catch-up in your next sessions. ${log.alreadyMet.length} later lesson(s) you have already met will be treated as review.`, `আপনার কোনো কাজ মুছে যায়নি। দিন ${log.day}-এর আগে এখন থাকা যে ${log.added.length}টি পাঠ আপনি পড়েননি, সেগুলো পরের সেশনগুলোতে আগে পড়ানো হবে। পরে থাকা যে ${log.alreadyMet.length}টি পাঠ আপনি আগে পড়েছেন, সেগুলো পুনরালোচনা হিসেবে আসবে।`)}
+          <button className="btn-quiet ml-2 py-1" onClick={() => update(s => { const l = s.program?.versionLog?.slice(-1)[0]; if (l) l.seen = true })}>{L('OK', 'ঠিক আছে')}</button>
+        </div>) })()}
       {/* Today's 60-minute plan */}
       {p && sp ? (
         <section className="card overflow-hidden">
@@ -139,7 +145,7 @@ export default function Dashboard() {
           {sp ? (<>
             <p className="font-medium">{sp.plan.writing.prompt}</p>
             {sp.plan.writing.requirement && <p className="mt-1 text-sm text-muted">{sp.plan.writing.requirement}</p>}
-            <p className="mt-2 text-xs text-muted tnum">{sp.plan.writing.hints.length ? L(`Target ${sp.minWords}+ words · ${sp.minutes.writing} minutes · hints before solutions; the model appears only after your own correction.`, `লক্ষ্য ${sp.minWords}+ শব্দ · ${sp.minutes.writing} মিনিট · সমাধানের আগে ইঙ্গিত; নিজে সংশোধনের পরেই নমুনা উত্তর দেখানো হবে।`) : L(`Assessment: ${sp.minWords}+ words in ${sp.minutes.writing} minutes, no hints, scored on the course rubric.`, `মূল্যায়ন: ${sp.minutes.writing} মিনিটে ${sp.minWords}+ শব্দ, কোনো ইঙ্গিত নেই, কোর্সের রুব্রিকে নম্বর।`)}</p>
+            <p className="mt-2 text-xs text-muted tnum">{sp.plan.writing.hints.length ? L(`Target ${sp.minWords}+ words · ${sp.minutes.writing} minutes · hints before solutions; the model appears only after your own correction.`, `লক্ষ্য ${sp.minWords}+ শব্দ · ${sp.minutes.writing} মিনিট · সমাধানের আগে ইঙ্গিত; নিজে সংশোধনের পরেই নমুনা উত্তর দেখানো হবে।`) : L(`Assessment: ${sp.minWords}+ words in ${sp.minutes.writing} minutes, no hints, marked against the course rubric.`, `মূল্যায়ন: ${sp.minutes.writing} মিনিটে ${sp.minWords}+ শব্দ, কোনো ইঙ্গিত নেই, কোর্সের রুব্রিকে নম্বর।`)}</p>
             <BnNote text="প্রতিদিন নিজের ভাষায় মৌলিক লেখা লিখুন। এআই আপনার হয়ে লিখবে না, কেবল ভুল দেখিয়ে শেখাবে।" />
           </>) : <p className="text-sm text-muted">Your daily writing task appears here once your program starts.</p>}
         </Section>
@@ -162,7 +168,7 @@ export default function Dashboard() {
           {p && nextExamDay ? (<>
             <p>{sp!.plan.type === 'exam' ? <b>{L('Today.', 'আজ।')}</b> : L(`Next: Day ${nextExamDay} (${nextExamDay - p.day} session${nextExamDay - p.day === 1 ? '' : 's'} away).`, `পরবর্তী: দিন ${nextExamDay} (আর ${nextExamDay - p.day}টি সেশন পরে)।`)}</p>
             {lastExam ? <div className="mt-3 rounded-md border border-line p-3 text-sm"><div className="flex justify-between"><span>Month {lastExam.month} result</span><a className="font-medium text-navy hover:underline" href={href('report', String(lastExam.month))}>Report</a></div>
-              <p className="mt-1 tnum">Level {lastExam.level} · writing {lastExam.writingScore}{state.assessment ? ` · grammar ${lastExam.scores.grammar} (baseline ${state.assessment.scores.grammar})` : ''}</p></div>
+              <p className="mt-1 tnum">Level {lastExam.level}{lastExam.provisional ? ' (provisional)' : ''} · writing {typeof lastExam.writingScore === 'number' && (lastExam.writingBasis || lastExam.engine === 'ai') ? `${lastExam.writingScore}${lastExam.writingBasis === 'self' ? ' (self)' : ''}` : 'not marked'}{state.assessment ? ` · grammar ${lastExam.scores.grammar} (baseline ${state.assessment.scores.grammar})` : ''}</p></div>
               : <p className="mt-2 text-sm text-muted">{L('Your first monthly exam will be compared with your baseline.', 'প্রথম মাসিক পরীক্ষার ফল আপনার প্রারম্ভিক মূল্যায়নের সঙ্গে তুলনা করা হবে।')}</p>}
           </>) : <p className="text-sm text-muted">Monthly exams start once your program begins.</p>}
         </Section>

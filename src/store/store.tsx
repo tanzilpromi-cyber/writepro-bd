@@ -21,6 +21,8 @@ export function defaultState(): UserState {
 /** Fill fields added in later releases so older saved progress keeps working. */
 export function migrate(s: UserState): UserState {
   if (s.program && !s.program.weekly) s.program = { ...s.program, weekly: [] }
+  // Programs saved before versioning existed were already on the Milestone 2 order (version 2).
+  if (s.program && s.program.contentVersion === undefined) s.program = { ...s.program, contentVersion: 2 }
   s.mastery ??= {}; s.typing ??= {}; s.drills ??= {}; s.itemSrs ??= {}; s.mistakeLog ??= []
   return s
 }
