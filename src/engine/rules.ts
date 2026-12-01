@@ -365,7 +365,7 @@ const RULES: Rule[] = [
   },
   {
     tag: 'punctuation', kind: 'grammar', severity: 'error',
-    re: new RegExp(`(^|[.!?]\\s+|\\n)(${['However', 'Moreover', 'Furthermore', 'In conclusion', 'In addition', 'For example', 'For instance', 'Consequently', 'As a result', 'On the other hand', 'Additionally', 'In contrast', 'Nevertheless'].map(w => `[${w[0]}${w[0].toLowerCase()}]${w.slice(1)}`).join('|')})(\\s+)(?=[a-z])`, 'g'),
+    re: new RegExp(`(^|[.!?]\\s+|\\n)(${['However', 'Moreover', 'Furthermore', 'In conclusion', 'In addition', 'For example', 'For instance', 'Consequently', 'As a result', 'On the other hand', 'Additionally', 'In contrast', 'Nevertheless'].map(w => `[${w[0]}${w[0].toLowerCase()}]${w.slice(1)}`).join('|')})(\\s+)(?=[a-z])(?!(?:of|to)\\b)`, 'g'),
     fix: m => `${m[1]}${m[2][0].toUpperCase()}${m[2].slice(1)},${m[3]}`,
     explain: m => ({ en: `Put a comma after an introductory word or phrase: "${m[2]}, …".`, bn: `বাক্যের শুরুতে transition word (${m[2]}) থাকলে এর পরে comma বসে।` }),
   },

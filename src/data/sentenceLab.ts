@@ -6,6 +6,7 @@ import type { Bi, LevelNum } from '../types'
 import { LAB_ITEMS } from './practice'
 import { LADDERS } from './sentenceLabLadders'
 import { OP_ITEMS } from './sentenceLabOps'
+import { OP_ITEMS_2 } from './sentenceLabOps2'
 
 export type LabOp = 'expand' | 'compress' | 'combine' | 'clause' | 'transform' | 'paraphrase' | 'voice' | 'formalize' | 'precision' | 'redundancy' | 'natural'
 
@@ -49,7 +50,7 @@ const LEGACY: LabExercise[] = LAB_ITEMS.map(x => ({
   stages: [{ label: x.mode, instruction: x.task, model: x.model, change: x.why, checks: { anyOf: x.signals.length ? x.signals : undefined } }],
 }))
 
-export const LAB_EXERCISES: LabExercise[] = [...LADDERS, ...OP_ITEMS, ...LEGACY]
+export const LAB_EXERCISES: LabExercise[] = [...LADDERS, ...OP_ITEMS, ...OP_ITEMS_2, ...LEGACY]
 export const labById = (id: string) => LAB_EXERCISES.find(x => x.id === id)
 export const LAB_OPS = Object.keys(OP_INFO) as LabOp[]
 export const labStepCount = (xs: LabExercise[] = LAB_EXERCISES) => xs.reduce((a, x) => a + x.stages.length, 0)

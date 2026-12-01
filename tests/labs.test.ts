@@ -13,10 +13,12 @@ import { defaultState } from '../src/store/store'
 const errors = (t: string) => analyse(t).issues.filter(i => i.severity === 'error')
 const words = (t: string) => t.trim().split(/\s+/).length
 
-test('lab size: at least 170 exercises and 230 steps; every operation has at least 12', () => {
-  assert.ok(LAB_EXERCISES.length >= 170, `${LAB_EXERCISES.length}`)
-  assert.ok(labStepCount() >= 230, `${labStepCount()}`)
-  for (const op of LAB_OPS) assert.ok(LAB_EXERCISES.filter(x => x.op === op).length >= 12, op)
+test('lab size: at least 300 exercises and 400 steps; every operation has at least 20', () => {
+  assert.ok(LAB_EXERCISES.length >= 300, `${LAB_EXERCISES.length}`)
+  assert.ok(labStepCount() >= 400, `${labStepCount()}`)
+  for (const op of LAB_OPS) assert.ok(LAB_EXERCISES.filter(x => x.op === op).length >= 20, op)
+  // Batch 2 added harder work: at least 90 exercises at level 4 or above.
+  assert.ok(LAB_EXERCISES.filter(x => x.level >= 4).length >= 90)
 })
 
 test('ids are unique and the 27 earlier exercises keep their ids (practice history continues)', () => {
@@ -59,7 +61,7 @@ test('every stage changes the sentence and explains the change in English and Ba
 
 test('expansion ladders grow at every stage and keep the core meaning', () => {
   const ladders = LAB_EXERCISES.filter(x => x.stages.length === 3)
-  assert.ok(ladders.length >= 30)
+  assert.ok(ladders.length >= 50)
   for (const x of ladders) {
     let prev = words(x.base)
     for (const s of x.stages) { assert.ok(words(s.model) > prev, x.id); prev = words(s.model); assert.ok(s.checks.keep?.length, `${x.id} keep`) }
@@ -89,6 +91,9 @@ test('checker catches the failures it claims to catch', () => {
   assert.ok(r('Many young people leave villages because there is no work.', 'Many young people leave villages because there are no jobs there.', { maxCopyRun: 4 }).includes('copied'))
   // "as" must match as a word, not inside "has" or "was".
   assert.ok(r('The road was flooded and it has rained.', 'x', { anyOf: ['as'] }).includes('structure'))
+  // Transition comma rule: flags "As a result prices…" but not "As a result of the flood, …".
+  assert.ok(r('As a result prices rose.', 'x', {}).includes('grammar'))
+  assert.deepEqual(r('As a result of the flood, prices rose.', 'x', {}), [])
   // A good answer that differs from the model still passes.
   assert.deepEqual(r('Since the road was flooded, the schools closed.', 'The road was flooded. The schools closed.', { maxSentences: 1, anyOf: ['because', 'since'], keep: ['road', 'school'] }), [])
 })

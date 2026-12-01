@@ -100,7 +100,7 @@ The milestone numbers follow your list. The P0 fixes are pulled into a short **M
 Re-map the 365 days to the 8 phases and their day ranges, with monthly exams kept every 30 days. Add a per-day record type (objective, teaching, guided, independent, assessment) and a test that every day has all five. Add a teaching step for apply days. Plan all new content against days; write the Phase 1–2 gap lessons.
 *Acceptance:* coverage matrix (spec topic → lesson → days); every day passes the five-part test; prerequisite tests extended.
 
-### M3 — Grammar and Sentence Engineering Lab (2–3 sessions) (**batch 1 done**: 177 exercises, 237 checked steps — see `docs/M3_COMPLETION_REPORT.md`)
+### M3 — Grammar and Sentence Engineering Lab (2–3 sessions) (**done**: 300 exercises, 400 checked steps — see `docs/M3_COMPLETION_REPORT.md`)
 Staged-ladder data model; 11 operations; Bangla explanation of each change; learner builds their own version at each stage; ~300 items authored in batches of ~50, each batch checked by the grammar checker, a meaning-preservation check and a test.
 *Acceptance:* every item's model sentences pass validation; learner attempts are checked against accepted patterns or by AI, never against length.
 

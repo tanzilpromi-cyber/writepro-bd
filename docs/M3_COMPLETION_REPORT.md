@@ -1,4 +1,4 @@
-# M3 — Sentence Engineering Lab: Completion Report (batch 1)
+# M3 — Sentence Engineering Lab: Completion Report
 
 ## Summary
 
@@ -23,14 +23,22 @@ Each exercise has a starting sentence and one or more stages. Each stage has fou
 - an explanation, in English and in Bangla, of what changed grammatically or rhetorically and why;
 - checks that software can genuinely verify.
 
-| | Before M3 | After batch 1 |
-|---|---|---|
-| Exercises | 27 | **177** |
-| Checked steps | 27 | **237** |
-| Operations | 5 modes | **11** |
-| Staged ladders | 0 | **30** (3 stages each) |
+| | Before M3 | After batch 1 | After batch 2 |
+|---|---|---|---|
+| Exercises | 27 | 177 | **300** |
+| Checked steps | 27 | 237 | **400** |
+| Operations | 5 modes | 11 | **11** (every one has at least 20 exercises) |
+| Staged ladders | 0 | 30 | **50** (3 stages each) |
 
-The target in the plan is about 300 exercises, written in batches. **This is batch 1 of that target, not the whole of it.**
+The ~300-exercise target in the plan is reached.
+
+| Difficulty level | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Exercises | 24 | 89 | 94 | 75 | 18 |
+
+| Operation | expand | compress | combine | clause | transform | paraphrase | voice | formalise | precision | redundancy | natural |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Exercises | 55 | 22 | 33 | 27 | 24 | 24 | 20 | 25 | 26 | 23 | 21 |
 
 ## What changed
 
@@ -45,6 +53,9 @@ The target in the plan is about 300 exercises, written in batches. **This is bat
   2. add a cause or method;
   3. add analytical depth (who is affected, a contrast or a condition).
 - **`src/data/sentenceLabOps.ts`** contains 120 single-step exercises, 12 for each of the other ten operations.
+- **Batch 2** added 123 exercises, mostly at levels 3–5:
+  - 20 more ladders (lad31–lad50) on economy, tax, migration, health costs, salinity, foreign investment, wages and similar exam topics;
+  - **`src/data/sentenceLabOps2.ts`**, 103 single-step exercises (ids `<operation>-bNN`) with extra combination and clause work: *whose*, perfect participles, *some of which*, noun clauses as subjects, third conditionals, *the more…the more*, inversion, *no sooner…than*, future-perfect and modal passives, and common Bangla-English patterns (*good in*, *married with*, *open the light*, *I am living here since…*).
   - Bases that contain the weakness on purpose (informal, redundant or translated phrasing) are marked `flawedBase`. The page labels them "the weakness is deliberate".
 - **`src/engine/labCheck.ts`** checks a learner's version for:
 
@@ -94,6 +105,8 @@ The target in the plan is about 300 exercises, written in batches. **This is bat
 - **Explanations that were not Bangla.** Thirteen "Bangla" explanations were English phrases with arrows, and one earlier exercise had a three-word Bangla note. All were rewritten as real Bangla explanations. A test now requires Bangla script.
 - **The result disappeared on finishing.** Finishing an exercise updated progress, which re-sorted the list and replaced the card before the learner could see the result. The chosen exercise is now fixed until the learner moves on.
 - **A deliberate weakness was not marked.** One compression base contained a deliberate redundancy but was not marked as flawed. It is now marked.
+- **Grammar engine false positive (batch 2).** The comma rule after transitions flagged correct sentences such as "As a result of rising sea levels, …" and "In addition to rice, …". It now skips "of" and "to" after the transition, and still flags "As a result prices rose". A test covers both cases. Learners' own writing benefits from this too.
+- **Second-batch content fixes.** One base sentence tripped a known agreement false positive and was reworded. Two more Bangla explanations were English-only and were rewritten.
 
 ## Testing
 
@@ -106,7 +119,7 @@ The target in the plan is about 300 exercises, written in batches. **This is bat
   - The checker catches each failure it claims to catch, and accepts a good answer that differs from the model.
   - Ids are unique, and all 27 earlier ids are preserved.
   - Sessions choose phase-appropriate, reachable exercises, avoid repeats, and mix all 11 operations in exam phases.
-- **Content audit:** 0 lab flags across all 237 model sentences.
+- **Content audit:** 0 lab flags across all 400 model sentences.
 - **Browser test `tests/e2e/labs.cjs`** runs at 390 px light and 1280 px dark. It covers:
   - the operation filters and method notes;
   - an unchanged answer rejected, with English and Bangla reasons;
@@ -117,7 +130,7 @@ The target in the plan is about 300 exercises, written in batches. **This is bat
   - the lab exercise in a day-70 session coming from the sentence-phase operations;
   - no page overflow and no console errors.
 - **Totals:**
-  - 52 unit/content tests pass;
+  - 52 unit/content tests pass (the size test now requires at least 300 exercises, 400 steps, 20 per operation, 50 ladders and 90 exercises at level 4 or above);
   - the audit shows 0 issues;
   - **8 browser suites** all pass, including the earlier release-1 lab test;
   - `tsc` and `eslint` are clean.
@@ -133,4 +146,5 @@ The target in the plan is about 300 exercises, written in batches. **This is bat
 - **The grammar checker is incomplete.** It is the same rule engine evaluated in `tests/eval.test.ts`, and it misses many errors. "No detected errors" does not mean "correct".
 - **No expert review yet.** The content is written to standard British usage for Bangladeshi exam candidates but has **not been reviewed by a teacher**. The Bangla explanations have not been reviewed by a native-speaking English teacher.
 - **No evidence of learning effect.** Passing software tests shows that the content is self-consistent. It does not show that the lab improves learners' writing. That would need learner outcome data.
-- **About 120 exercises remain** to reach the ~300 target. The planned next batch is more ladders and combination and clause items at levels 3–5.
+- **Level 5 is thin.** Only 18 exercises are at the top difficulty level. More level-5 work (complex nominalisation, concession and hedging in argument) would help IBA and advanced BCS candidates.
+- **Level is the author's estimate.** Difficulty levels were assigned by judgement, not measured from learner performance.

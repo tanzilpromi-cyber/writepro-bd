@@ -224,9 +224,9 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - curriculum version 3 with catch-up for existing learners.
 
   Tests: 43 unit/content tests and 7 browser suites.
-- **M3 — Sentence Engineering Lab (batch 1):** `docs/M3_COMPLETION_REPORT.md`. Summary:
+- **M3 — Sentence Engineering Lab:** `docs/M3_COMPLETION_REPORT.md`. Summary:
   - one data model for all 11 operations;
-  - 30 three-stage expansion ladders and 120 single-step exercises; the 27 earlier exercises kept with their ids (177 exercises, 237 steps);
+  - 50 three-stage expansion ladders and 223 single-step exercises; the 27 earlier exercises kept with their ids (300 exercises, 400 steps);
   - a model and an English and Bangla explanation of the change at every stage;
   - checks limited to what software can verify (never length as quality);
   - the lab used in daily sessions by phase.

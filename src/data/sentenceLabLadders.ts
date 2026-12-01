@@ -171,4 +171,105 @@ export const LADDERS: LabExercise[] = [
     ['Online courses have become popular among university students since the pandemic because they allow flexible study.', 'The reason clause gives the main attraction.', 'কারণবাচক clause প্রধান আকর্ষণ বলে।'],
     ['Because they allow flexible study, online courses have become popular among university students, yet learners without stable internet access are at risk of falling further behind.', '"Yet…" adds a contrast about unequal access — the analytical point.', '"yet…" অসম সুযোগ নিয়ে বৈপরীত্য যোগ করে — এটিই বিশ্লেষণী দিক।'],
   ]),
+  // ── Batch 2 (levels 3–5) ──
+  L(3, 'Economy', 'Inflation hurts poor families.', ['inflation', 'famil'], [
+    ['High food inflation hurts poor families in urban slums.', '"High food inflation" says which kind of inflation, and "in urban slums" says which families.', '"High food inflation" কোন ধরনের মূল্যস্ফীতি তা বলে, আর "in urban slums" কোন পরিবার তা নির্দিষ্ট করে।'],
+    ['High food inflation hurts poor families in urban slums because they spend most of their income on food.', 'The "because" clause explains why these families are hurt.', '"because" clause ব্যাখ্যা করে কেন এই পরিবারগুলো ক্ষতিগ্রস্ত হয়।'],
+    ['Because they spend most of their income on food, poor families in urban slums are hit hardest by high food inflation, while wealthier households can absorb the rise.', '"Hit hardest" compares groups, and the "while" clause sets the poor against the better-off — a clear analytical contrast.', '"hit hardest" গোষ্ঠীগুলোর তুলনা করে, আর "while" clause দরিদ্র ও সচ্ছলদের পাশাপাশি রেখে স্পষ্ট বৈপরীত্য দেখায়।'],
+  ]),
+  L(3, 'Banking', 'Mobile banking is growing.', ['mobile banking'], [
+    ['Mobile banking is growing quickly in rural Bangladesh.', '"Quickly" and "in rural Bangladesh" add speed and place.', '"quickly" ও "in rural Bangladesh" গতি ও স্থান যোগ করে।'],
+    ['Mobile banking is growing quickly in rural Bangladesh because it lets people send money without visiting a bank.', 'The reason clause explains the attraction: no trip to a branch.', 'কারণবাচক clause আকর্ষণটি ব্যাখ্যা করে: শাখায় যেতে হয় না।'],
+    ['Because it lets people send money without visiting a bank, mobile banking is growing quickly in rural Bangladesh, although agent fraud remains a serious concern for first-time users.', 'The "although" clause adds a risk and names the group most exposed to it.', '"although" clause একটি ঝুঁকি যোগ করে এবং কারা সবচেয়ে ঝুঁকিতে তা বলে।'],
+  ]),
+  L(4, 'Tax', 'The government collects little tax.', ['government', 'tax'], [
+    ['The government collects relatively little income tax compared with other South Asian countries.', '"Income tax" narrows the topic, and "compared with other South Asian countries" gives a standard for "little".', '"income tax" বিষয়টি সংকীর্ণ করে, আর "compared with…" "little" কথাটির মানদণ্ড দেয়।'],
+    ['The government collects relatively little income tax compared with other South Asian countries because many businesses operate informally.', 'The reason clause names a cause: much economic activity is outside the tax system.', 'কারণবাচক clause একটি কারণ বলে: অনেক অর্থনৈতিক কাজ কর ব্যবস্থার বাইরে।'],
+    ['Because many businesses operate informally, the government collects relatively little income tax, which limits how much it can spend on schools and hospitals.', 'The "which" clause draws out the consequence for public services — the reason the fact matters.', '"which" clause সরকারি সেবার ওপর ফল তুলে ধরে — তথ্যটি কেন গুরুত্বপূর্ণ।'],
+  ]),
+  L(4, 'Migration', 'Skilled graduates go abroad.', ['graduate', 'abroad'], [
+    ['Every year, thousands of skilled graduates go abroad for work or study.', '"Every year", "thousands" and "for work or study" add time, scale and purpose.', '"every year", "thousands" ও "for work or study" সময়, পরিমাণ ও উদ্দেশ্য যোগ করে।'],
+    ['Every year, thousands of skilled graduates go abroad for work or study because salaries at home remain low.', 'The "because" clause gives the main push factor.', '"because" clause প্রধান কারণটি জানায়।'],
+    ['Because salaries at home remain low, thousands of skilled graduates go abroad every year, leaving hospitals and universities short of experienced staff.', 'The participle phrase "leaving…" states the cost to the country — the analytical point.', 'participle phrase "leaving…" দেশের ক্ষতিটি বলে — এটিই বিশ্লেষণ।'],
+  ]),
+  L(3, 'Trade', 'Online shopping is popular.', ['online shopping'], [
+    ['Online shopping is increasingly popular among young people in Dhaka.', '"Increasingly" shows a trend, and "among young people in Dhaka" names the group and place.', '"increasingly" একটি প্রবণতা দেখায়, আর "among young people in Dhaka" গোষ্ঠী ও স্থান বলে।'],
+    ['Online shopping is increasingly popular among young people in Dhaka because it saves time in heavy traffic.', 'The reason is specific to the city: traffic.', 'কারণটি শহরটির জন্য নির্দিষ্ট: যানজট।'],
+    ['Because it saves time in heavy traffic, online shopping is increasingly popular among young people in Dhaka, but late deliveries and fake products still damage trust.', '"But…" adds the limitation that holds the trend back.', '"but…" সেই সীমাবদ্ধতা যোগ করে যা প্রবণতাকে আটকে রাখে।'],
+  ]),
+  L(3, 'Environment', 'Rivers are eroding the land.', ['river', 'land'], [
+    ['Rivers such as the Jamuna are eroding farmland in several northern districts.', 'An example river, the kind of land and the area make the claim concrete.', 'উদাহরণ হিসেবে নদী, জমির ধরন ও এলাকা দাবিটিকে বাস্তব করে।'],
+    ['Rivers such as the Jamuna are eroding farmland in several northern districts as a result of shifting channels and heavy monsoon flows.', '"As a result of" introduces the physical causes.', '"as a result of" প্রাকৃতিক কারণগুলো তুলে ধরে।'],
+    ['As a result of shifting channels and heavy monsoon flows, rivers such as the Jamuna are eroding farmland in northern districts, forcing thousands of families to move every year.', 'The cause moves to the front, and "forcing…" shows the human consequence.', 'কারণটি শুরুতে এসেছে, আর "forcing…" মানুষের ওপর পরিণতি দেখায়।'],
+  ]),
+  L(4, 'Health', 'Medical costs are rising.', ['medical', 'cost'], [
+    ['Out-of-pocket medical costs are rising for ordinary households.', '"Out-of-pocket" says who pays, and "for ordinary households" says who is affected.', '"out-of-pocket" কে খরচ বহন করে তা বলে, আর "for ordinary households" কারা প্রভাবিত তা বলে।'],
+    ['Out-of-pocket medical costs are rising for ordinary households because most people have no health insurance.', 'The "because" clause identifies the underlying gap: no insurance.', '"because" clause মূল ঘাটতিটি চিহ্নিত করে: বিমা নেই।'],
+    ['Because most people have no health insurance, out-of-pocket medical costs are rising for ordinary households, pushing some families into debt, especially when a member needs long-term treatment.', '"Pushing… into debt" gives the consequence, and "especially when…" names the situation where it is worst.', '"pushing… into debt" পরিণতি জানায়, আর "especially when…" কোন অবস্থায় তা সবচেয়ে খারাপ তা বলে।'],
+  ]),
+  L(3, 'Education', 'Many students take private tuition.', ['student', 'tuition'], [
+    ['Many secondary school students take private tuition after school hours.', '"Secondary school" and "after school hours" say which students and when.', '"secondary school" ও "after school hours" কোন শিক্ষার্থী ও কখন তা বলে।'],
+    ['Many secondary school students take private tuition after school hours because they feel classroom teaching does not prepare them for exams.', 'The reason clause gives the students\' own view of why they need it.', 'কারণবাচক clause শিক্ষার্থীদের নিজেদের দৃষ্টিতে কেন এটি দরকার তা বলে।'],
+    ['Because they feel classroom teaching does not prepare them for exams, many secondary students take private tuition, which places a heavy financial burden on low-income parents.', 'The "which" clause shows who bears the cost — an analytical consequence.', '"which" clause দেখায় খরচ কে বহন করে — একটি বিশ্লেষণী পরিণতি।'],
+  ]),
+  L(4, 'Employment', 'Youth unemployment is high.', ['unemployment'], [
+    ['Youth unemployment is high among university graduates in Bangladesh.', '"Among university graduates" identifies the group most affected.', '"among university graduates" সবচেয়ে প্রভাবিত গোষ্ঠী চিহ্নিত করে।'],
+    ['Youth unemployment is high among university graduates in Bangladesh because their skills often do not match what employers need.', 'The cause is a skills mismatch, stated plainly.', 'কারণটি দক্ষতার অমিল, সহজভাবে বলা হয়েছে।'],
+    ['Because their skills often do not match what employers need, unemployment is high among university graduates, whereas technical-school graduates find jobs more easily.', 'The "whereas" clause compares two groups, which supports the cause given.', '"whereas" clause দুটি গোষ্ঠীর তুলনা করে, যা উল্লিখিত কারণটিকে সমর্থন করে।'],
+  ]),
+  L(3, 'Energy', 'Solar panels are becoming cheaper.', ['solar'], [
+    ['Solar panels are becoming much cheaper for households and small shops.', '"Much" shows degree, and "for households and small shops" names the buyers.', '"much" মাত্রা দেখায়, আর "for households and small shops" ক্রেতাদের নাম বলে।'],
+    ['Solar panels are becoming much cheaper for households and small shops thanks to falling global production costs.', '"Thanks to" introduces a cause with a positive result.', '"thanks to" ইতিবাচক ফলের কারণ বোঝায়।'],
+    ['Thanks to falling global production costs, solar panels are becoming cheaper for households and small shops, allowing families in off-grid areas to run lights and fans at night.', '"Allowing…" shows what the change makes possible and for whom.', '"allowing…" দেখায় পরিবর্তনটি কী সম্ভব করে এবং কাদের জন্য।'],
+  ]),
+  L(4, 'Trade', 'Bangladesh depends on garment exports.', ['garment', 'export'], [
+    ['Bangladesh depends heavily on garment exports for its foreign earnings.', '"Heavily" gives degree, and "for its foreign earnings" says in what way.', '"heavily" মাত্রা দেয়, আর "for its foreign earnings" কোন দিক থেকে তা বলে।'],
+    ['Bangladesh depends heavily on garment exports for its foreign earnings because other industries have grown slowly.', 'The reason clause explains the dependence.', 'কারণবাচক clause নির্ভরশীলতার ব্যাখ্যা দেয়।'],
+    ['Because other industries have grown slowly, Bangladesh depends heavily on garment exports for its foreign earnings, which leaves the economy exposed to any fall in global demand.', 'The "which" clause states the risk this creates.', '"which" clause এতে যে ঝুঁকি তৈরি হয় তা বলে।'],
+  ]),
+  L(3, 'Cities', 'Dhaka is getting hotter.', ['dhaka', 'hotter'], [
+    ['Dhaka is getting noticeably hotter every summer.', '"Noticeably" and "every summer" add degree and time.', '"noticeably" ও "every summer" মাত্রা ও সময় যোগ করে।'],
+    ['Dhaka is getting noticeably hotter every summer because concrete has replaced trees and water bodies.', 'The cause is a physical change in the city.', 'কারণটি শহরের একটি ভৌত পরিবর্তন।'],
+    ['Because concrete has replaced trees and water bodies, Dhaka is getting noticeably hotter every summer, particularly in crowded areas with little open space.', '"Particularly in…" says where the effect is strongest.', '"particularly in…" বলে কোথায় প্রভাব সবচেয়ে বেশি।'],
+  ]),
+  L(3, 'Food safety', 'Some sellers add chemicals to fruit.', ['seller', 'chemical', 'fruit'], [
+    ['Some sellers in local markets add harmful chemicals to fruit.', '"In local markets" and "harmful" make the claim more precise.', '"in local markets" ও "harmful" দাবিটিকে আরও নির্দিষ্ট করে।'],
+    ['Some sellers in local markets add harmful chemicals to fruit so that it ripens faster and looks fresh.', '"So that" gives the sellers\' purpose.', '"so that" বিক্রেতাদের উদ্দেশ্য জানায়।'],
+    ['Some sellers in local markets add harmful chemicals to fruit so that it ripens faster and looks fresh, although regular market inspections have reduced the practice in Dhaka.', 'The "although" clause adds a balancing fact, so the sentence does not overstate the problem.', '"although" clause একটি ভারসাম্যপূর্ণ তথ্য যোগ করে, ফলে সমস্যাটি অতিরঞ্জিত হয় না।'],
+  ]),
+  L(4, 'Technology', 'Cyber attacks target banks.', ['cyber', 'bank'], [
+    ['Cyber attacks increasingly target banks and their customers.', '"Increasingly" shows a trend, and "their customers" widens who is at risk.', '"increasingly" প্রবণতা দেখায়, আর "their customers" ঝুঁকিতে থাকা মানুষের পরিধি বাড়ায়।'],
+    ['Cyber attacks increasingly target banks and their customers because more transactions now happen online.', 'The reason clause links the trend to a change in behaviour.', 'কারণবাচক clause প্রবণতাটিকে আচরণের পরিবর্তনের সঙ্গে যুক্ত করে।'],
+    ['Because more transactions now happen online, cyber attacks increasingly target banks and their customers, yet many smaller banks still spend little on security.', '"Yet…" points out a weakness that makes the threat worse.', '"yet…" একটি দুর্বলতা দেখায় যা হুমকিকে বাড়িয়ে তোলে।'],
+  ]),
+  L(3, 'Environment', 'The plastic bag ban failed.', ['plastic', 'ban'], [
+    ['The 2002 ban on plastic shopping bags has largely failed.', 'The year and "largely" make the claim precise and measured.', 'সাল ও "largely" দাবিটিকে নির্দিষ্ট ও সংযত করে।'],
+    ['The 2002 ban on plastic shopping bags has largely failed because cheap alternatives were never made widely available.', 'The reason clause explains the failure.', 'কারণবাচক clause ব্যর্থতার ব্যাখ্যা দেয়।'],
+    ['Because cheap alternatives were never made widely available, the 2002 ban on plastic shopping bags has largely failed, leaving drains blocked and rivers polluted.', '"Leaving…" shows the environmental consequence.', '"leaving…" পরিবেশগত পরিণতি দেখায়।'],
+  ]),
+  L(3, 'Education', 'Children in char areas miss school.', ['children', 'school'], [
+    ['Many children in remote char areas miss school during the monsoon.', '"Many", "remote" and "during the monsoon" add scale, place and time.', '"many", "remote" ও "during the monsoon" পরিমাণ, স্থান ও সময় যোগ করে।'],
+    ['Many children in remote char areas miss school during the monsoon because flooding cuts off the roads.', 'The "because" clause gives the practical cause.', '"because" clause বাস্তব কারণটি জানায়।'],
+    ['Because flooding cuts off the roads during the monsoon, many children in remote char areas miss weeks of school, especially girls, whose families are reluctant to send them by boat.', '"Especially girls" identifies the group most affected, and the "whose" clause explains why.', '"especially girls" সবচেয়ে প্রভাবিত গোষ্ঠী চিহ্নিত করে, আর "whose" clause কারণ ব্যাখ্যা করে।'],
+  ]),
+  L(4, 'Investment', 'Foreign investment is low.', ['foreign', 'investment'], [
+    ['Foreign direct investment in Bangladesh remains low compared with Vietnam.', 'The comparison with Vietnam gives "low" a clear standard.', 'ভিয়েতনামের সঙ্গে তুলনা "low" কথাটিকে স্পষ্ট মানদণ্ড দেয়।'],
+    ['Foreign direct investment in Bangladesh remains low compared with Vietnam because investors face slow approvals and unreliable power supply.', 'The reason clause names two specific barriers.', 'কারণবাচক clause দুটি নির্দিষ্ট বাধার কথা বলে।'],
+    ['Because investors face slow approvals and unreliable power supply, foreign direct investment in Bangladesh remains low compared with Vietnam, even though labour costs are similar.', '"Even though…" rules out an obvious alternative explanation (cost), which strengthens the argument.', '"even though…" একটি সম্ভাব্য বিকল্প ব্যাখ্যা (খরচ) বাদ দেয়, ফলে যুক্তি জোরালো হয়।'],
+  ]),
+  L(3, 'Governance', 'Land records are going digital.', ['land record', 'digital'], [
+    ['Land records in many upazilas are now going digital.', '"In many upazilas" and "now" add place and time.', '"in many upazilas" ও "now" স্থান ও সময় যোগ করে।'],
+    ['Land records in many upazilas are now going digital so that owners can check their documents online.', '"So that" gives the purpose of the change.', '"so that" পরিবর্তনের উদ্দেশ্য জানায়।'],
+    ['Land records in many upazilas are now going digital so that owners can check their documents online, which should reduce bribery, but only if offices keep the data up to date.', 'The "which" clause states the expected benefit, and "only if…" adds the condition it depends on.', '"which" clause প্রত্যাশিত সুবিধা বলে, আর "only if…" যে শর্তের ওপর তা নির্ভর করে তা যোগ করে।'],
+  ]),
+  L(5, 'Policy', 'The minimum wage was raised.', ['minimum wage'], [
+    ['The minimum wage for garment workers was raised last December.', '"For garment workers" and "last December" say whose wage and when.', '"for garment workers" ও "last December" কার মজুরি ও কখন তা বলে।'],
+    ['The minimum wage for garment workers was raised last December due to rising living costs.', '"Due to" introduces the cause of the decision.', '"due to" সিদ্ধান্তের কারণ তুলে ধরে।'],
+    ['The minimum wage for garment workers was raised last December due to rising living costs, but many workers argue that the increase has already been eaten up by inflation.', '"But…" reports the workers\' view, showing that the raise may not have solved the problem.', '"but…" শ্রমিকদের মত জানায়, যা দেখায় বৃদ্ধিটি হয়তো সমস্যার সমাধান করেনি।'],
+  ]),
+  L(5, 'Climate', 'Salinity is spreading in the south.', ['salinity'], [
+    ['Soil and water salinity is spreading across the south-western coast.', '"Soil and water" and "the south-western coast" make the claim exact.', '"soil and water" ও "the south-western coast" দাবিটিকে সুনির্দিষ্ট করে।'],
+    ['Soil and water salinity is spreading across the south-western coast as a result of rising sea levels and reduced river flow.', '"As a result of" names two causes.', '"as a result of" দুটি কারণের কথা বলে।'],
+    ['As a result of rising sea levels and reduced river flow, salinity is spreading across the south-western coast, forcing farmers to switch from rice to salt-tolerant crops or shrimp farming.', '"Forcing…" shows how people must adapt — the analytical consequence.', '"forcing…" দেখায় মানুষকে কীভাবে মানিয়ে নিতে হচ্ছে — এটিই বিশ্লেষণী পরিণতি।'],
+  ]),
 ]
