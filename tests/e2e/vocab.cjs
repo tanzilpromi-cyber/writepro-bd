@@ -34,7 +34,7 @@ const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.to
     await page.goto(URL); await page.waitForTimeout(300)
     await page.fill('#w-name', 'Nadia'); await page.click('button:has-text("Skip for now")')
     await page.goto(URL + '#vocab'); await page.waitForTimeout(300)
-    expect('header states the word count', await page.locator('text=/252 exam-relevant words/').count() === 1)
+    expect('header states the word count', await page.locator('text=/504 exam-relevant words/').count() === 1)
 
     // Word bank: new category and new fields.
     await tab('Word bank')

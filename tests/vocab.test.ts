@@ -17,8 +17,9 @@ const BN = /[ঀ-৿]/
 const fill = (s: string, a: string) => s.replace('___', s.startsWith('___') ? a[0].toUpperCase() + a.slice(1) : a)
 const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return localDate(d) }
 
-test('size: at least 250 entries, no duplicates; public administration and everyday have 50 each', () => {
-  assert.ok(VOCAB.length >= 250, `${VOCAB.length}`)
+test('size: at least 500 entries, no duplicates, 50+ at levels 5–6; public administration and everyday have 50 each', () => {
+  assert.ok(VOCAB.length >= 500, `${VOCAB.length}`)
+  assert.ok(VOCAB.filter(w => w.level >= 5).length >= 50, 'advanced levels')
   const words = VOCAB.map(w => w.word.toLowerCase())
   assert.equal(new Set(words).size, words.length)
   for (const c of ['Public Administration', 'Everyday']) { assert.ok(VOCAB_CATEGORIES.includes(c as never), c); assert.ok(VOCAB.filter(w => w.cat === c).length >= 50, c) }
@@ -43,7 +44,8 @@ test('every example contains the word (or a family form) and has no detected err
 })
 
 test('words-often-confused sets: valid keys, both words tested, sentences correct', () => {
-  assert.ok(CONFUSABLES.length >= 30)
+  assert.ok(CONFUSABLES.length >= 50)
+  assert.equal(new Set(CONFUSABLES.map(c => c.id)).size, CONFUSABLES.length)
   for (const c of CONFUSABLES) {
     assert.ok(c.items.length >= 2 && BN.test(c.note.bn), c.id)
     for (const it of c.items) { assert.ok(c.words.includes(it.answer), `${c.id} ${it.answer}`); assert.ok(it.sentence.includes('___'), c.id); assert.deepEqual(errors(fill(it.sentence, it.answer)), [], `${c.id}: ${it.sentence}`) }
@@ -52,7 +54,8 @@ test('words-often-confused sets: valid keys, both words tested, sentences correc
 })
 
 test('word-form items: valid keys, unique options, sentences correct, Bangla explanation', () => {
-  assert.ok(FAMILY_ITEMS.length >= 40)
+  assert.ok(FAMILY_ITEMS.length >= 60)
+  assert.equal(new Set(FAMILY_ITEMS.map(f => f.id)).size, FAMILY_ITEMS.length)
   for (const f of FAMILY_ITEMS) {
     assert.ok(f.options.includes(f.answer), f.id)
     assert.equal(new Set(f.options).size, f.options.length, f.id)

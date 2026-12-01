@@ -2,6 +2,11 @@ import type { LevelNum, PrecisionScale, VocabCategory, VocabWord } from '../type
 import { VOCAB_EXTRA } from './vocabExtra'
 import { VOCAB_PUBLIC } from './vocabPublic'
 import { VOCAB_EVERYDAY } from './vocabEveryday'
+import { VOCAB_ADVANCED } from './vocabAdvanced'
+import { VOCAB_ECONOMY } from './vocabEconomy'
+import { VOCAB_SOCIETY } from './vocabSociety'
+import { VOCAB_WORLD } from './vocabWorld'
+import { VOCAB_WRITING } from './vocabWriting'
 
 // Compact constructor: lists are comma-separated strings.
 const v = (cat: VocabCategory, level: LevelNum, word: string, bn: string, pron: string, pos: string, def: string, example: string, exampleBn: string, syn: string, ant: string, colloc: string, usage: string): VocabWord =>
@@ -178,7 +183,7 @@ const VOCAB_BASE: VocabWord[] = [
 ]
 
 /** All entries: the original 152 with their M4 fields merged in, then the M4 batches. */
-export const VOCAB: VocabWord[] = [...VOCAB_BASE.map(w => ({ ...w, ...VOCAB_EXTRA[w.word] })), ...VOCAB_PUBLIC, ...VOCAB_EVERYDAY]
+export const VOCAB: VocabWord[] = [...VOCAB_BASE.map(w => ({ ...w, ...VOCAB_EXTRA[w.word] })), ...VOCAB_PUBLIC, ...VOCAB_EVERYDAY, ...VOCAB_ADVANCED, ...VOCAB_ECONOMY, ...VOCAB_SOCIETY, ...VOCAB_WORLD, ...VOCAB_WRITING]
 
 export const PRECISION: PrecisionScale[] = [
   { words: ['important', 'significant', 'crucial', 'paramount'], notes: ['Neutral; always correct.', 'Important enough to have a noticeable, often measurable effect.', 'Decisive; the outcome depends on it.', 'Above everything else; rare and very formal. Use at most once.'], context: { en: 'Choose by how much depends on it. Most essay sentences need "important" or "significant"; save "crucial" for a real turning point and "paramount" for your single highest priority.', bn: 'কতটা নির্ভরশীলতা, তা দেখে বেছে নিন। বেশিরভাগ বাক্যে important বা significant; সত্যিকারের নির্ণায়ক বিষয়ে crucial; সর্বোচ্চ অগ্রাধিকারে paramount।' } },

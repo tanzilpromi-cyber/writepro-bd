@@ -1,21 +1,26 @@
-# M4 — Vocabulary and Spaced Repetition: Completion Report (batch 1)
+# M4 — Vocabulary and Spaced Repetition: Completion Report
 
 ## Summary
 
-| | Before M4 | After batch 1 | Plan target |
-|---|---|---|---|
-| Entries | 152 | **252** | ~500 |
-| Fields per entry | 9 of 11 | **11 of 11**, plus word family | 11 |
-| Categories | 13 | **15** (+ Public Administration, Everyday) | incl. public administration and everyday |
-| Words-often-confused sets | 0 | **30** (60 items) | yes |
-| Word-form items | 0 | **40** | yes |
+| | Before M4 | After batch 1 | After batch 2 | Plan target |
+|---|---|---|---|---|
+| Entries | 152 | 252 | **504** | ~500 |
+| Fields per entry | 9 of 11 | 11 of 11 + family | **11 of 11**, plus word family | 11 |
+| Categories | 13 | 15 | **15** (incl. Public Administration, Everyday) | incl. public administration and everyday |
+| Words-often-confused sets | 0 | 30 (60 items) | **50** (100 items) | yes |
+| Word-form items | 0 | 40 | **60** | yes |
 | Knowledge model | none (self-rated flashcards only) | **4 levels, each from its own evidence** | 4 levels |
 | Notebook | none | **personal notebook with spaced review** | yes |
 | Weekly revision / monthly retention | none | **both, answer-keyed** | yes |
 
-**Batch 1 does not reach the ~500-entry target.** About 250 more entries are planned for batch 2.
+The ~500-entry target is reached.
 
-Entries by difficulty level: 49 / 61 / 102 / 28 / 6 / 6 (levels 1–6). The new everyday words are mostly levels 1–2, and public administration is levels 2–4.
+| Difficulty level | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| After batch 1 | 49 | 61 | 102 | 28 | 6 | 6 |
+| After batch 2 | 49 | 87 | 186 | 96 | **70** | **16** |
+
+Entries by category: Academic 45, Formal 16, Business 28, Analytical 48, Economic 41, Governance 22, Social Issues 41, Environment 25, Science & Technology 27, International Relations 26, Education 20, Development 12, Core Writing 53, Public Administration 50, Everyday 50.
 
 ## What changed
 
@@ -27,9 +32,15 @@ Entries by difficulty level: 49 / 61 / 102 / 28 / 6 / 6 (levels 1–6). The new 
 - **`src/data/vocabPublic.ts`** has 50 public-administration words, for example *allocation, procurement, devolution, ordinance, ombudsman, quorum, red tape, service delivery* and *public interest*.
 - **`src/data/vocabEveryday.ts`** has 50 everyday words for letters, applications, complaints and notices, for example *refund, deadline, postpone, receipt, instalment, warranty, vacancy* and *hesitate*.
 - Every entry has a Bangla meaning, an English example and its Bangla translation, synonyms, antonyms, collocations, a usage note, a common mistake, an exam context and a word family.
-- **`src/data/vocabDrills.ts`** contains the practice exercises:
-  - **30 sets of words often confused**: *affect/effect, economic/economical, rise/raise, borrow/lend, rob/steal, say/tell, salary/wage, persuade/convince* and others. Each set has two sentences, and each word is the answer at least once, so the set really tests the difference. The difference is explained in English and Bangla.
-  - **40 word-form items**: choose the noun, verb, adjective or adverb form that fits the sentence, with an English and Bangla reason.
+- **Batch 2** added 252 entries in five files:
+  - **`vocabAdvanced.ts`**: 50 advanced analytical words at levels 5–6 for IBA and advanced BCS writing, such as *albeit, exacerbate, substantiate, implicit, reconcile, tentative* and *unprecedented*;
+  - **`vocabEconomy.ts`**: 50 economy and banking words, such as *non-performing loan, balance of payments, devaluation, capital flight, real wage* and *working capital*;
+  - **`vocabSociety.ts`**: 50 words on health, society, education and environment, such as *malnutrition, antibiotic resistance, child marriage, livelihood, numeracy, groundwater* and *wetland*;
+  - **`vocabWorld.ts`**: 52 words on technology, media, international relations and governance, such as *encryption, misinformation, censorship, sanctions, peacekeeping, judiciary* and *whistle-blower*;
+  - **`vocabWriting.ts`**: 50 words for argument, evidence, trends and recommendations, such as *concede, contend, thereby, hence, alleviate, curb, surge* and *respectively*.
+- **`src/data/vocabDrills.ts`** contains the practice exercises (batch 2 added 20 sets and 20 word-form items, for example *assure/ensure, fiscal/monetary, systemic/systematic, mortality/morality* and *lay/lie*):
+  - **50 sets of words often confused**: *affect/effect, economic/economical, rise/raise, borrow/lend, rob/steal, say/tell, salary/wage, persuade/convince* and others. Each set has two sentences, and each word is the answer at least once, so the set really tests the difference. The difference is explained in English and Bangla.
+  - **60 word-form items**: choose the noun, verb, adjective or adverb form that fits the sentence, with an English and Bangla reason.
 
 ### Word-knowledge model (`src/engine/vocabKnowledge.ts`)
 
@@ -82,10 +93,10 @@ Entries by difficulty level: 49 / 61 / 102 / 28 / 6 / 6 (levels 1–6). The new 
 ## Testing
 
 - **`tests/vocab.test.ts`** — 11 tests, all passing. They check:
-  - **Size:** at least 250 entries, no duplicates, 50 or more in each new category.
+  - **Size:** at least 500 entries, no duplicates, 50 or more at levels 5–6, and 50 or more in each new category.
   - **Every entry has all 11 fields plus a family**, with real Bangla script in the meaning and the example.
   - Every example contains the word or a family form, and has no detected error.
-  - Words-often-confused sets have valid keys, every word in a set is tested, and the completed sentences are correct.
+  - At least 50 words-often-confused sets and 60 word-form items, with unique ids. Sets have valid keys, every word in a set is tested, and the completed sentences are correct.
   - Word-form items have valid keys, unique options, correct sentences and a Bangla explanation.
   - **Knowledge levels use only their own evidence:** a self-rated "Easy" is level 1, one correct use answer is not level 3, and a wrong answer removes understanding.
   - **Productive use:** family forms count; sentences with detected errors do not; "because" does not count as "cause".
@@ -112,7 +123,8 @@ Entries by difficulty level: 49 / 61 / 102 / 28 / 6 / 6 (levels 1–6). The new 
 
 ## Honest limitations
 
-- **About 250 entries are still needed** to reach the ~500 target (batch 2).
+- **Level 6 is still thin.** Only 16 entries are at level 6. Difficulty levels are the author's estimates, not measured from learner performance.
+- **Coverage is uneven.** Development (12) and Formal (16) are the smallest categories.
 - **Recognition is self-rated.** Level 1 rests on the learner's own flashcard rating.
 - **"Productive use" means the word was detected, not that it was used well.** The word appears in a sentence with no error the rule engine can detect. The engine misses many errors, so a word used wrongly can still count. Whether a word was used appropriately needs AI feedback or a teacher. Detection also relies on the word family list and regular endings, so some irregular forms may be missed.
 - **The retention check tests recognising the meaning, not recall.** It uses multiple-choice questions, which are easier than producing the word from memory.

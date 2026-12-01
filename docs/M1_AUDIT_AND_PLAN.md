@@ -104,7 +104,7 @@ Re-map the 365 days to the 8 phases and their day ranges, with monthly exams kep
 Staged-ladder data model; 11 operations; Bangla explanation of each change; learner builds their own version at each stage; ~300 items authored in batches of ~50, each batch checked by the grammar checker, a meaning-preservation check and a test.
 *Acceptance:* every item's model sentences pass validation; learner attempts are checked against accepted patterns or by AI, never against length.
 
-### M4 — Vocabulary and spaced repetition (2 sessions) (**batch 1 done**: 252 entries with all 11 fields, 4-level knowledge model, practice, notebook, revision and retention — see `docs/M4_COMPLETION_REPORT.md`)
+### M4 — Vocabulary and spaced repetition (2 sessions) (**done**: 504 entries with all 11 fields, 4-level knowledge model, 50 confusable sets, 60 word-form items, notebook, revision and retention — see `docs/M4_COMPLETION_REPORT.md`)
 Two new fields for all entries; expand to ~500 entries; public-administration and everyday categories; 4-level word-knowledge model with productive use detected in the learner's own writing; synonym-discrimination, word-family and notebook features; weekly revision and monthly retention reports.
 
 ### M5 — Reading and critical thinking (2 sessions)
