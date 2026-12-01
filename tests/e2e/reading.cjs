@@ -31,9 +31,9 @@ const firstReadingDay = buildCurriculum('BCS').find(d => d.reading.kind === 'cri
     await page.goto(URL); await page.waitForTimeout(300)
     await page.fill('#w-name', 'Tania'); await page.click('button:has-text("Skip for now")')
     await page.goto(URL + '#reading'); await page.waitForTimeout(300)
-    expect('library lists 20 passages', await page.locator('span:text-is("20 passages")').count() === 1)
+    expect('library lists 40 passages', await page.locator('span:text-is("40 passages")').count() === 1)
     await page.selectOption('#cr-topic', 'International Relations')
-    expect('topic filter works (2 international-relations passages)', await page.locator('span:text-is("2 passages")').count() === 1)
+    expect('topic filter works (3 international-relations passages)', await page.locator('span:text-is("3 passages")').count() === 1)
     await overflow('library')
 
     // A full passage, all answers correct.

@@ -16,8 +16,9 @@ const errors = (t: string) => analyse(t).issues.filter(i => i.severity === 'erro
 const BN = /[ঀ-৿]/
 const SKILLS = Object.keys(READ_SKILLS) as ReadSkill[]
 
-test('library: at least 20 passages, unique ids, all 11 topic areas, levels 3–6', () => {
-  assert.ok(CRITICAL.length >= 20)
+test('library: at least 40 passages, unique ids, all 11 topic areas, levels 3–6', () => {
+  assert.ok(CRITICAL.length >= 40)
+  for (const t of READ_TOPICS) assert.ok(CRITICAL.filter(p => p.topic === t).length >= 3, `${t}: fewer than 3 passages`)
   assert.equal(new Set(CRITICAL.map(p => p.id)).size, CRITICAL.length)
   assert.deepEqual([...new Set(CRITICAL.map(p => p.topic))].sort(), [...READ_TOPICS].sort())
   for (const p of CRITICAL) assert.ok(p.level >= 3 && p.level <= 6, p.id)
@@ -52,6 +53,7 @@ test('answer keys cannot be found from option length', () => {
   for (const s of SKILLS) {
     const xs = qs.filter(q => q.skill === s)
     assert.ok(xs.filter(q => rank(q) === 0).length / xs.length <= 0.5, `${s}: correct answer is usually the longest`)
+    for (const r of [0, 1, 2, 3]) assert.ok(xs.filter(q => rank(q) === r).length / xs.length <= 0.55, `${s}: the correct answer is at length position ${r + 1} too often`)
   }
 })
 
@@ -70,7 +72,8 @@ test('written responses: prompt, model answer without detected errors, 3+ check 
   for (const p of CRITICAL) {
     assert.ok(p.response.prompt.length > 30, p.id)
     assert.ok(p.response.model.split(/\s+/).length >= 60, `${p.id}: model too short to illustrate the task`)
-    for (const line of p.response.model.split('\n')) assert.deepEqual(errors(line), [], `${p.id}: ${line.slice(0, 40)}`)
+    // Lines of six words or fewer are salutations, addresses, headings or sign-offs, which have no full stop.
+    for (const line of p.response.model.split('\n').filter(l => l.split(/\s+/).length > 6)) assert.deepEqual(errors(line), [], `${p.id}: ${line.slice(0, 40)}`)
     assert.ok(p.response.points.length >= 3, p.id)
     for (const x of p.response.points) assert.ok(BN.test(x.bn), p.id)
   }

@@ -240,11 +240,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - the self-rated "retention" figure relabelled.
 
   Tests: 63 unit/content tests and 9 browser suites.
-- **M5 — Reading and critical thinking (batch 1):** `docs/M5_COMPLETION_REPORT.md`. Summary:
-  - 20 original passages covering all 11 topic areas, each with seven answer-keyed skill questions (main idea, inference, purpose, tone, fact or opinion, assumption, weak argument) and the supporting line of the passage for every answer;
+- **M5 — Reading and critical thinking:** `docs/M5_COMPLETION_REPORT.md`. Summary:
+  - 40 original passages covering all 11 topic areas (at least 3 each), each with seven answer-keyed skill questions (main idea, inference, purpose, tone, fact or opinion, assumption, weak argument) and the supporting line of the passage for every answer;
   - a written response per passage with a model answer and check points;
   - a Critical Reading page with per-skill accuracy from first attempts;
   - reading-phase days now use these passages;
-  - answer keys made impossible to find from option length (was 86% "longest", now 29%), with tests.
+  - answer keys made impossible to find from option length (was 86% "longest", now 26%), with tests.
 
   Tests: 72 unit/content tests and 10 browser suites.
