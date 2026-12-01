@@ -7,6 +7,7 @@ import { lessonById } from '../data'
 import { CONNECTED_THEMES, INFORMAL_MESSAGES, MONTHLY_WRITING, PARAPHRASE_SOURCES, PRO_SCENARIOS, BN_PASSAGES, SENTENCE_THEMES, WEEKLY_TOPICS } from '../data/program'
 import { ESSAY_TOPICS, PARAGRAPH_TOPICS } from '../data/topics'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
+import { CRITICAL } from '../data/critical'
 import { PRECIS_PASSAGES, SENTENCE_MAKING } from '../data/practice'
 import { UNIT_CARDS, type UnitCard } from '../data/unitCards'
 
@@ -278,7 +279,7 @@ export interface DayPlan {
   focusDay?: number
   focusTitle: string
   writing: WritingTask
-  reading: { kind: 'passage' | 'argument'; id: string; task: 'questions' | 'summary' | 'evaluate' | 'linking' }
+  reading: { kind: 'passage' | 'argument' | 'critical'; id: string; task: 'questions' | 'summary' | 'evaluate' | 'linking' | 'response' }
   newWords: number
   newCollocations: number
   mock?: string
@@ -432,6 +433,13 @@ function readingFor(learnIndex: number): DayPlan['reading'] {
   return { kind: item.kind, id: item.id, task: step === 1 ? 'linking' : 'summary' }
 }
 
+/** Phase 5 (M5): each Critical Reading passage takes two learning days — the seven skill
+ *  questions, then the written response — in level order. */
+export function criticalFor(phaseLearnIndex: number): DayPlan['reading'] {
+  const p = CRITICAL[Math.floor(phaseLearnIndex / 2) % CRITICAL.length]
+  return { kind: 'critical', id: p.id, task: phaseLearnIndex % 2 === 0 ? 'questions' : 'response' }
+}
+
 const cache = new Map<string, DayPlan[]>()
 
 /** Expand a phase's foci into learning-day slots: each focus fills `span` consecutive slots. */
@@ -462,6 +470,7 @@ export function buildCurriculum(track: Track): DayPlan[] {
   if (cache.has(track)) return cache.get(track)!
   const days: DayPlan[] = []
   let learnIndex = 0
+  let readingPhaseIndex = 0
   const counters: Record<string, number> = {}
   const nx = (key: string, len: number) => { const i = counters[key] ?? 0; counters[key] = i + 1; return i % len }
   const slotsUsed: Partial<Record<PhaseKey, number>> = {}
@@ -498,13 +507,14 @@ export function buildCurriculum(track: Track): DayPlan[] {
     const learning = type === 'learn' || type === 'apply'
     const base: Omit<DayPlan, 'parts'> = {
       day, month, week, dow, phase, type, objective, focus, focusDay, focusTitle: ft, writing,
-      reading: readingFor(learnIndex),
+      reading: phase.key === 'reading' && learning ? criticalFor(readingPhaseIndex) : readingFor(learnIndex),
       // Vocabulary runs throughout (phase 3): new words on learning days to day 270, two on some early days.
       newWords: learning && day <= 270 ? 1 + (day <= 120 && dow % 3 === 0 ? 1 : 0) : 0,
       newCollocations: learning && day >= 61 && day <= 335 && dow % 2 === 1 ? 1 : 0,
       mock: isMockDay ? (track === 'Bank' ? 'bank-1' : track === 'IBA' ? 'iba-1' : month === 11 ? 'bcs-a' : 'bcs-b') : undefined,
     }
     if (learning) learnIndex++
+    if (learning && phase.key === 'reading') readingPhaseIndex++
     days.push({ ...base, parts: dayParts(base) })
   }
   cache.set(track, days)

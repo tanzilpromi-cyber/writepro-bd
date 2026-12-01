@@ -187,6 +187,8 @@ export interface WordEvidence { meaningOk: number; meaningMiss: number; meaningL
 /** M4: a word the learner adds to their own notebook. Reviewed with spaced repetition under key `nb:<id>`. */
 export interface NotebookEntry { id: string; word: string; meaning: string; example: string; source?: string; addedAt: string }
 /** M4: a retention check — studied words tested again later with answer-keyed meaning items. */
+/** M5: results for one Critical Reading passage. `skills` holds first-attempt correctness per skill. */
+export interface CriticalResult { at: string; skills: Record<string, boolean>; response?: { ok: boolean; by: 'self' | 'ai'; at: string } }
 export interface RetentionCheck { date: string; asked: number; correct: number; missed: string[] }
 
 export interface WritingDoc {
@@ -325,4 +327,6 @@ export interface UserState {
   wordEvidence: Record<string, WordEvidence>
   notebook: NotebookEntry[]
   retentionChecks: RetentionCheck[]
+  /** M5 Critical Reading results, by passage id. Skill answers record the first attempt only. */
+  criticalDone: Record<string, CriticalResult>
 }

@@ -7,6 +7,7 @@ import Lesson from './pages/Lesson'
 import GrammarLab from './pages/GrammarLab'
 import Vocab from './pages/Vocab'
 import SentenceLab from './pages/SentenceLab'
+import CriticalReading from './pages/CriticalReading'
 import EssayAcademy from './pages/EssayAcademy'
 import Translation from './pages/Translation'
 import Practice from './pages/Practice'
@@ -31,6 +32,7 @@ export default function App() {
       case 'grammar': return <GrammarLab />
       case 'vocab': return <Vocab />
       case 'lab': return <SentenceLab />
+      case 'reading': return <CriticalReading param={param} />
       case 'essay': return <EssayAcademy param={param} />
       case 'translate': return <Translation />
       case 'practice': return <Practice param={param} />

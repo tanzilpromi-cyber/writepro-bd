@@ -11,6 +11,8 @@ import { sessionSnapshot } from '../engine/versioning'
 import { useAiAvailable } from '../components/AiAssist'
 import { LabExerciseCard } from '../components/LabExerciseCard'
 import { recordEvidence } from '../engine/vocabKnowledge'
+import { CriticalReadingCard } from '../components/CriticalReadingCard'
+import { criticalById } from '../data/critical'
 import { WordCard } from './Vocab'
 import { lessonById } from '../data'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
@@ -294,6 +296,28 @@ function copiedRuns(answer: string, source: string) {
 }
 
 function ReadingBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
+  if (sp.plan.reading.kind === 'critical') return <CriticalBlock sp={sp} planned={planned} />
+  return <ClassicReadingBlock sp={sp} planned={planned} />
+}
+
+/** Phase 5: a Critical Reading passage — skill questions on one day, the written response on the next. */
+function CriticalBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
+  const { patch, block } = useSession()
+  const { reading } = sp.plan
+  const p = criticalById(reading.id)
+  if (!p) return <p className="text-sm text-muted">This passage is not available.</p>
+  const questions = reading.task === 'questions'
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted">{questions ? 'Today: answer the seven skill questions. Tomorrow\'s session asks for a written response to the same passage.' : 'Today: write a response to the passage you analysed in your last session. Re-read it first.'}</p>
+      <CriticalReadingCard p={p} mode={questions ? 'questions' : 'response'}
+        onQuestion={(ok, n) => patch(r => { const b = block('reading', planned)(r); b.total++; if (ok) b.correct++; if (n >= p.qs.length) b.done = true })}
+        onResponse={ok => patch(r => { const b = block('reading', planned)(r); b.total++; if (ok) b.correct++; b.done = true })} />
+    </div>
+  )
+}
+
+function ClassicReadingBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
   const { state, patch, block } = useSession()
   const { reading } = sp.plan
   const passage = reading.kind === 'passage' ? PASSAGES.find(p => p.id === reading.id) : undefined

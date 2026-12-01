@@ -107,7 +107,7 @@ Staged-ladder data model; 11 operations; Bangla explanation of each change; lear
 ### M4 — Vocabulary and spaced repetition (2 sessions) (**done**: 504 entries with all 11 fields, 4-level knowledge model, 50 confusable sets, 60 word-form items, notebook, revision and retention — see `docs/M4_COMPLETION_REPORT.md`)
 Two new fields for all entries; expand to ~500 entries; public-administration and everyday categories; 4-level word-knowledge model with productive use detected in the learner's own writing; synonym-discrimination, word-family and notebook features; weekly revision and monthly retention reports.
 
-### M5 — Reading and critical thinking (2 sessions)
+### M5 — Reading and critical thinking (2 sessions) (**batch 1 done**: 20 passages across all 11 topics, 7 skill questions each with quoted evidence, written responses, Phase 5 programme — see `docs/M5_COMPLETION_REPORT.md`)
 Phase 5 programme: ~40 new passages across all 11 topic areas, each with main idea, inference, purpose, tone, fact vs opinion, assumption and weak-argument tasks, plus open responses with model answers.
 
 ### M6 — Paragraph and advanced composition (1–2 sessions)

@@ -8,6 +8,8 @@ import { demonstratedLevel } from '../engine/adaptive'
 import { mastery } from '../engine/mastery'
 import { retention } from '../engine/learning'
 import { KNOW_LABELS, knowledgeReport } from '../engine/vocabKnowledge'
+import { skillReport } from '../engine/readingSkills'
+import { READ_SKILLS } from '../data/readingCritical'
 import { errorRate } from '../engine/scoring'
 import { CURRICULUM_VERSION } from '../engine/versioning'
 import { inFrame } from '../lib/exportData'
@@ -24,6 +26,7 @@ export default function LearnerReport() {
   const dl = demonstratedLevel(state)
   const ret = retention(state)
   const know = knowledgeReport(state)
+  const readSkills = skillReport(state)
   const checked = state.feedback.filter(f => f.words >= 20)
   const third = Math.max(1, Math.floor(checked.length / 3))
   const rate = (xs: typeof checked) => (xs.length ? Math.round((xs.reduce((a, f) => a + errorRate(f), 0) / xs.length) * 10) / 10 : null)
@@ -83,10 +86,11 @@ export default function LearnerReport() {
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-2 font-semibold">Lessons and vocabulary</h2>
+        <h2 className="mb-2 font-semibold">Lessons, vocabulary and reading</h2>
         <p className="text-sm">Lessons mastered (at least 80% on recent evidence): <b className="tnum">{count('mastered')}</b> · learning: {count('learning')} · needs review: {count('review')} · not started: {count('new')} (of {ALL_LESSONS.length}).</p>
         <p className="mt-1 text-sm">Vocabulary in spaced review: <b className="tnum">{Object.keys(state.vocab).filter(k => !k.startsWith('col:')).length}</b> · self-rated recall at last review: {ret === null ? '—' : `${ret}%`} (your own flashcard ratings).</p>
         <p className="mt-1 text-sm">Word knowledge (answer keys and your writing): {([1, 2, 3, 4] as const).map(l => `${KNOW_LABELS[l].en} ${know.counts[l]}`).join(' · ')}.</p>
+        <p className="mt-1 text-sm">Critical reading (first answers, answer keys): {readSkills.filter(r => r.total).map(r => `${READ_SKILLS[r.skill].en} ${r.ok}/${r.total}`).join(' · ') || 'no passages answered yet'}.</p>
         <p className="mt-1 text-sm">Retention checks (words studied a month or more earlier): {state.retentionChecks.length ? state.retentionChecks.map(c => `${c.date}: ${c.correct}/${c.asked}`).join(' · ') : 'none taken yet'}.</p>
       </section>
 

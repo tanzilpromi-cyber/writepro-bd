@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 // Plain `#name` routes only (the artifact host passes nothing else through the URL).
 // `#lesson-m1-l03` → { page: 'lesson', param: 'm1-l03' }
-const PAGES = ['dashboard', 'assessment', 'path', 'lesson', 'grammar', 'vocab', 'lab', 'essay', 'translate', 'practice', 'coach', 'mock', 'progress', 'preferences', 'daily', 'today', 'program', 'exam', 'report', 'learnerreport'] as const
+const PAGES = ['dashboard', 'assessment', 'path', 'lesson', 'grammar', 'vocab', 'lab', 'reading', 'essay', 'translate', 'practice', 'coach', 'mock', 'progress', 'preferences', 'daily', 'today', 'program', 'exam', 'report', 'learnerreport'] as const
 export type Page = typeof PAGES[number]
 
 function parse(hash: string): { page: Page; param?: string } {
