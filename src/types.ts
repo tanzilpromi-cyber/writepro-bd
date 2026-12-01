@@ -1,0 +1,285 @@
+// ───────────── Content model ─────────────
+// All learning content is plain data shaped by these types, so new lessons,
+// questions, topics and exercises can be added without touching UI code.
+
+/** Bilingual text: English is required, Bangla is the optional support layer. */
+export interface Bi { en: string; bn?: string }
+
+export type LevelNum = 1 | 2 | 3 | 4 | 5 | 6
+export type SkillKey = 'sentence' | 'grammar' | 'vocabulary' | 'paragraph' | 'essay' | 'precis' | 'translation' | 'formal' | 'reading'
+
+/** A multiple-choice item. */
+export interface MCQ {
+  kind: 'mcq'
+  id: string
+  prompt: string
+  options: string[]
+  answer: number
+  explain: Bi
+  skill?: SkillKey
+  /** Tag used to detect repeated mistakes (e.g. "sva", "article"). */
+  tag?: string
+}
+
+/** A "rewrite / correct this" item checked against accepted answers. */
+export interface FixItem {
+  kind: 'fix'
+  id: string
+  prompt: string          // instruction
+  source: string          // sentence to fix / transform
+  accept: string[]        // accepted answers (normalised comparison)
+  explain: Bi
+  skill?: SkillKey
+  tag?: string
+}
+
+export type Question = MCQ | FixItem
+
+/** Open writing task with a model answer revealed after the attempt. */
+export interface WriteTask {
+  id: string
+  prompt: string
+  hint?: Bi
+  model: string
+  minWords?: number
+}
+
+export interface ExamplePair { wrong?: string; right: string; why: Bi }
+
+export interface Ladder { basic: string; improved: string; advanced: string; why: Bi }
+
+export interface Lesson {
+  id: string
+  moduleId: string
+  title: string
+  titleBn?: string
+  level: LevelNum
+  minutes: number
+  objectives: string[]
+  explain: Bi[]
+  ladder?: Ladder
+  examples: ExamplePair[]
+  mistakes: ExamplePair[]
+  guided: Question[]
+  independent: WriteTask[]
+  test: Question[]
+}
+
+export interface Module {
+  id: string
+  num: number
+  title: string
+  titleBn: string
+  summary: Bi
+  skill: SkillKey
+  lessons: Lesson[]
+}
+
+export interface VocabWord {
+  word: string
+  bn: string
+  pron: string            // simple respelling, e.g. "sig-NIF-i-kuhnt"
+  pos: string
+  def: string
+  example: string
+  exampleBn: string
+  syn: string[]
+  ant: string[]
+  colloc: string[]
+  usage: string           // formal / exam usage note
+  cat: VocabCategory
+  level: LevelNum
+  /** Recognition-only: understand it when reading, but prefer a common word in your own writing. */
+  rare?: boolean
+}
+
+export type VocabCategory =
+  | 'Academic' | 'Formal' | 'Business' | 'Analytical' | 'Economic' | 'Governance'
+  | 'Social Issues' | 'Environment' | 'Science & Technology' | 'International Relations' | 'Education' | 'Development' | 'Core Writing'
+
+export interface PrecisionScale { words: string[]; notes: string[]; context: Bi }
+
+export type EssayType = 'Argumentative' | 'Analytical' | 'Descriptive' | 'Expository' | 'Opinion' | 'Problem-Solution' | 'Compare-Contrast' | 'Cause-Effect'
+export type ExamTag = 'BCS' | 'Bank' | 'IBA'
+
+export interface EssayTopic {
+  id: string
+  title: string
+  type: EssayType
+  exams: ExamTag[]
+  theme: string
+  /** Angles to brainstorm from (only for fully guided topics). */
+  angles?: string[]
+  thesis?: string
+  outline?: string[]
+}
+
+export interface TranslationItem {
+  id: string
+  level: LevelNum
+  area: 'Basic' | 'Complex' | 'Idiom' | 'Formal' | 'News' | 'Economic' | 'Political'
+  bn: string
+  wrong: string
+  right: string[]
+  why: Bi
+}
+
+export interface LabItem {
+  id: string
+  mode: 'Simple → Complex' | 'Informal → Formal' | 'Weak → Precise' | 'Repetitive → Concise' | 'Basic → Analytical'
+  level: LevelNum
+  source: string
+  task: string
+  model: string
+  why: Bi
+  /** Words or ideas a good answer usually contains (soft check only). */
+  signals: string[]
+}
+
+export interface PrecisPassage {
+  id: string
+  title: string
+  level: LevelNum
+  passage: string
+  targetWords: number
+  centralIdea: string
+  model: string
+  modelTitle: string
+  notes: Bi
+}
+
+// ───────────── Learner state ─────────────
+
+export type UiLang = 'en' | 'bn'
+export type SupportMode = 'beginner' | 'intermediate' | 'advanced'
+export type Goal = 'BCS' | 'Bank' | 'IBA' | 'University' | 'Job' | 'General'
+
+export interface SkillScores { sentence: number; grammar: number; vocabulary: number; paragraph: number; reading: number; essay: number }
+
+export interface AssessmentResult {
+  date: string
+  scores: SkillScores
+  level: LevelNum
+  weaknesses: (keyof SkillScores)[]
+  essayWords: number
+  essayText?: string
+}
+
+export interface LessonProgress { done: boolean; best: number; attempts: number; lastAt: string }
+
+export interface CardState { ease: number; interval: number; due: string; reps: number; lapses: number }
+
+export interface WritingDoc {
+  id: string
+  kind: 'Essay' | 'Paragraph' | 'Précis' | 'Translation' | 'Report' | 'Letter' | 'Free'
+  title: string
+  prompt?: string
+  text: string
+  firstDraft?: string
+  revisions: { at: string; text: string }[]
+  createdAt: string
+  updatedAt: string
+  score?: number
+}
+
+export interface FeedbackRecord {
+  id: string
+  at: string
+  engine: 'rule' | 'ai'
+  words: number
+  overall: number
+  categories: Record<string, number>
+  errorTags: string[]
+}
+
+export interface ActivityDay { date: string; words: number; answered: number; correct: number; minutes: number; typingSeconds?: number }
+
+export interface DailyState { date: string; done: Record<string, boolean>; scores: Record<string, number> }
+
+export interface MockAttempt {
+  id: string
+  examId: string
+  at: string
+  answers: Record<string, string>
+  score?: number
+  maxScore?: number
+  engine?: 'rule' | 'ai' | 'mixed'
+  taskScores?: Record<string, number>
+  itemScores?: Record<string, number>
+  feedback?: Record<string, string>
+  criteria?: Record<string, { name: string; marks: number; max: number; comment?: string }[]>
+  endsAt?: number
+  submitted?: boolean
+}
+
+// ───────────── 365-day program ─────────────
+
+export type BlockId = 'grammar' | 'vocab' | 'transform' | 'reading' | 'writing' | 'feedback'
+export type Track = 'BCS' | 'Bank' | 'IBA' | 'Mixed'
+
+export interface BlockRecord { seconds: number; done: boolean; correct: number; total: number; planned: number }
+export interface SessionRecord {
+  day: number
+  date: string
+  blocks: Partial<Record<BlockId, BlockRecord>>
+  writing?: { text: string; words: number; typingSeconds: number; overtime: boolean; score?: number; engine?: 'rule' | 'ai'; errors?: number; revisedText?: string; revisedErrors?: number; hintsUsed: number; categories?: Record<string, number> }
+  mode?: 'remedial' | 'challenge' | 'scaffold' | 'standard'
+  completedAt?: string
+}
+export interface MonthlyResult {
+  month: number
+  date: string
+  scores: SkillScores
+  writingScore: number
+  writingCategories: Record<string, number>
+  complexity: { avgLen: number; complexShare: number; transitions: number; words: number }
+  level: LevelNum
+  engine: 'rule' | 'ai'
+  objective: { correct: number; total: number }
+  readingCorrect: number
+  weaknesses: string[]
+  roadmap: string[]
+  writingText: string
+}
+export interface ProgramState {
+  startedAt: string
+  startMonth: number
+  track: Track
+  day: number
+  lastAdvanceDate?: string
+  sessions: Record<number, SessionRecord>
+  monthly: MonthlyResult[]
+  weekly: WeeklyResult[]
+}
+export interface WeeklyResult { week: number; day: number; date: string; score: number; categories: Record<string, number>; words: number; engine: 'rule' | 'ai'; prompt: string }
+
+export interface UserState {
+  version: 1
+  name: string
+  goal: Goal
+  uiLang: UiLang
+  support: SupportMode
+  supportAuto: boolean
+  theme: 'system' | 'light' | 'dark'
+  createdAt: string
+  assessment?: AssessmentResult
+  lessons: Record<string, LessonProgress>
+  vocab: Record<string, CardState>
+  docs: WritingDoc[]
+  feedback: FeedbackRecord[]
+  activity: ActivityDay[]
+  mistakeTags: Record<string, number>
+  daily?: DailyState
+  dailyHistory: Record<string, number>
+  mocks: MockAttempt[]
+  labDone: Record<string, number>
+  translationDone: Record<string, number>
+  weeklyGoal: number
+  apiKey?: string
+  program?: ProgramState
+  itemSrs: Record<string, CardState>
+  mistakeLog: { date: string; tag: string }[]
+  mastery: Record<string, { r: (0 | 1)[]; at: string }>
+  drills: Record<string, { n: number; scores: { at: string; total: number; max: number; engine: 'ai' | 'rule' }[] }>
+  typing: Record<string, number>
+}

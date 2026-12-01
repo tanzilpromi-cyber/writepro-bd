@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { defaultState, useStore } from '../store/store'
+import { useT } from '../i18n'
+import { PageHeader, Section } from '../components/ui'
+import { useAiAvailable } from '../components/AiAssist'
+import type { Goal, SupportMode } from '../types'
+import { useL } from '../i18n'
+import { useInstall } from '../lib/pwa'
+
+const MODES: { m: SupportMode; title: string; en: string; bn: string }[] = [
+  { m: 'beginner', title: 'Beginner mode', en: 'Detailed Bangla explanations shown alongside English lessons.', bn: 'ইংরেজি পাঠের পাশাপাশি বিস্তারিত বাংলা ব্যাখ্যা।' },
+  { m: 'intermediate', title: 'Intermediate mode', en: 'Primarily English; Bangla explanations one tap away for difficult concepts.', bn: 'মূলত ইংরেজি; কঠিন বিষয়ে এক ক্লিকে বাংলা ব্যাখ্যা।' },
+  { m: 'advanced', title: 'Advanced mode', en: 'English-dominant; small Bangla hints available on demand.', bn: 'ইংরেজি-প্রধান; প্রয়োজনে ছোট বাংলা ইঙ্গিত।' },
+]
+
+export default function Preferences() {
+  const t = useT()
+  const { state, update, replace, syncStatus } = useStore()
+  const ai = useAiAvailable()
+  const [key, setKey] = useState(state.apiKey ?? '')
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  return (
+    <div className="mx-auto grid max-w-3xl gap-6 fade-in">
+      <PageHeader title={t('prefs')} />
+      <Section title="Profile">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm" htmlFor="p-name"><span className="font-medium">Name</span><input id="p-name" className="input" value={state.name} onChange={e => update(s => { s.name = e.target.value })} /></label>
+          <label className="grid gap-1 text-sm" htmlFor="p-goal"><span className="font-medium">Goal</span>
+            <select id="p-goal" className="input" value={state.goal} onChange={e => update(s => { s.goal = e.target.value as Goal })}>
+              {(['BCS', 'Bank', 'IBA', 'University', 'Job', 'General'] as Goal[]).map(g => <option key={g}>{g}</option>)}</select></label>
+          <label className="grid gap-1 text-sm" htmlFor="p-week"><span className="font-medium">Weekly writing goal (words)</span><input id="p-week" type="number" min={200} step={100} className="input" value={state.weeklyGoal} onChange={e => update(s => { s.weeklyGoal = Math.max(200, Number(e.target.value) || 1500) })} /></label>
+        </div>
+      </Section>
+
+      <InstallSection />
+
+      <Section title="Bangla support (বাংলা সহায়তা)">
+        <div className="grid gap-2">
+          {MODES.map(o => (
+            <label key={o.m} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${state.support === o.m ? 'border-navy bg-navy-soft/60' : 'border-line'}`}>
+              <input type="radio" name="support" className="mt-1 accent-[rgb(var(--navy))]" checked={state.support === o.m} onChange={() => update(s => { s.support = o.m })} />
+              <span><span className="font-medium">{o.title}</span><span className="block text-sm text-muted">{o.en}</span><span className="bn block text-sm text-muted" lang="bn">{o.bn}</span></span>
+            </label>
+          ))}
+        </div>
+        <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-[rgb(var(--navy))]" checked={state.supportAuto} onChange={e => update(s => { s.supportAuto = e.target.checked })} />
+          <span>Reduce Bangla support automatically when my accuracy stays high. (When you repeat the same mistake three times, its Bangla explanation still opens automatically.)</span></label>
+      </Section>
+
+      <Section title="Interface">
+        <div className="flex flex-wrap gap-6 text-sm">
+          <fieldset><legend className="mb-1 font-medium">Language</legend>
+            <div className="flex gap-2">{(['en', 'bn'] as const).map(l => <label key={l} className="flex items-center gap-1.5"><input type="radio" name="lang" className="accent-[rgb(var(--navy))]" checked={state.uiLang === l} onChange={() => update(s => { s.uiLang = l })} /><span className={l === 'bn' ? 'bn' : ''}>{l === 'en' ? 'English' : 'বাংলা'}</span></label>)}</div></fieldset>
+          <fieldset><legend className="mb-1 font-medium">Theme</legend>
+            <div className="flex gap-3">{(['system', 'light', 'dark'] as const).map(th => <label key={th} className="flex items-center gap-1.5 capitalize"><input type="radio" name="theme" className="accent-[rgb(var(--navy))]" checked={state.theme === th} onChange={() => update(s => { s.theme = th })} />{th}</label>)}</div></fieldset>
+        </div>
+        <p className="mt-3 text-xs text-muted">The Bangla interface translates navigation, buttons and guidance. English examples, exam questions and writing exercises stay in English on purpose.</p>
+      </Section>
+
+      <Section title="AI evaluation">
+        <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
+        <details className="mt-3 text-sm" open={!ai.available && !ai.checking}>
+          <summary className="cursor-pointer font-medium text-navy">Self-hosted: use an Anthropic API key</summary>
+          <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input id="p-key" type="password" autoComplete="off" className="input max-w-sm" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" aria-label="Anthropic API key" />
+            <button className="btn-primary" onClick={() => { update(s => { s.apiKey = key.trim() || undefined }); setMsg(key.trim() ? 'Key saved on this device.' : 'Key removed.') }}>Save key</button>
+          </div>
+        </details>
+        {msg && <p className="mt-2 text-sm text-good">{msg}</p>}
+      </Section>
+
+      <Section title="Your data">
+        <p className="text-sm text-muted">{syncStatus === 'local' ? 'Progress is saved in this browser.' : 'Progress is saved in this browser and synced privately to your claude.ai account, so it follows you across devices.'}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {!confirmReset ? <button className="btn-ghost text-bad" onClick={() => setConfirmReset(true)}>Reset all progress</button> : (
+            <span className="flex flex-wrap items-center gap-2 text-sm">This deletes lessons, writing, vocabulary and exam history.
+              <button className="btn-primary bg-bad" onClick={() => { replace({ ...defaultState(), apiKey: state.apiKey }); setConfirmReset(false); setMsg('All progress was reset.') }}>Yes, reset everything</button>
+              <button className="btn-quiet" onClick={() => setConfirmReset(false)}>Cancel</button></span>)}
+        </div>
+      </Section>
+    </div>
+  )
+}
+
+function InstallSection() {
+  const L = useL()
+  const ins = useInstall()
+  const steps: Record<typeof ins.platform, [string, string][]> = {
+    ios: [['Open this page in Safari.', 'Safari-তে এই পেজটি খুলুন।'], ['Tap the Share button (square with an arrow).', 'Share বোতাম (তীরচিহ্নসহ বর্গ) চাপুন।'], ['Choose "Add to Home Screen", then "Add".', '"Add to Home Screen" বেছে "Add" চাপুন।']],
+    android: [['Open this page in Chrome.', 'Chrome-এ এই পেজটি খুলুন।'], ['Tap the ⋮ menu at the top right.', 'ওপরে ডানদিকের ⋮ মেনু চাপুন।'], ['Choose "Install app" (or "Add to Home screen").', '"Install app" (বা "Add to Home screen") বেছে নিন।']],
+    desktop: [['Open this page in Chrome or Edge.', 'Chrome বা Edge-এ এই পেজটি খুলুন।'], ['Click the install icon at the right end of the address bar (a screen with a down arrow).', 'অ্যাড্রেস বারের ডানদিকের install আইকনে ক্লিক করুন।'], ['Click "Install". The app opens in its own window and appears in your Start menu or Applications.', '"Install" চাপুন। অ্যাপটি আলাদা উইন্ডোতে খুলবে।']],
+  }
+  return (
+    <Section title={L('Install as an app', 'অ্যাপ হিসেবে ইনস্টল করুন')}>
+      {ins.installed ? <p className="text-sm">{L('WritePro BD is installed and running as an app on this device.', 'এই ডিভাইসে WritePro BD অ্যাপ হিসেবে ইনস্টল করা আছে।')}</p>
+        : !ins.available ? <p className="text-sm text-muted">{L('Installing works when WritePro BD is opened from its website address (https://…). This copy is embedded or opened from a file, so it cannot be installed from here.', 'ওয়েবসাইট ঠিকানা (https://…) থেকে খুললে ইনস্টল করা যায়। এই কপিটি অন্য পেজের ভেতরে বা ফাইল থেকে খোলা, তাই এখান থেকে ইনস্টল করা যাবে না।')}</p>
+        : (
+          <div className="grid gap-3 text-sm">
+            <p className="text-muted">{L('Install it on your phone or computer to open it from your home screen, in its own window, even without internet. Your progress stays on this device.', 'ফোন বা কম্পিউটারে ইনস্টল করলে হোম স্ক্রিন থেকে আলাদা উইন্ডোতে, এমনকি ইন্টারনেট ছাড়াও খোলা যাবে। আপনার অগ্রগতি এই ডিভাইসেই থাকবে।')}</p>
+            {ins.canPrompt && <div><button className="btn-primary" onClick={() => ins.prompt()}>{L('Install WritePro BD', 'WritePro BD ইনস্টল করুন')}</button></div>}
+            <ol className="ml-5 list-decimal grid gap-1">{steps[ins.platform].map(([en, bn]) => <li key={en}>{L(en, bn)}</li>)}</ol>
+          </div>
+        )}
+    </Section>
+  )
+}

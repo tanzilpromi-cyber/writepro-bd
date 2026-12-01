@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Layout: fixed sidebar on desktop, bottom tab bar + drawer on phones; white work surface, navy primary. */
+:root {
+  --bg: 248 249 251;
+  --surface: 255 255 255;
+  --sunken: 241 243 247;
+  --ink: 17 27 46;
+  --muted: 82 94 116;
+  --faint: 140 150 168;
+  --line: 223 228 236;
+  --navy: 24 46 94;
+  --navy-soft: 232 237 247;
+  --navy-ink: 255 255 255;
+  --gold: 176 122 28;
+  --good: 21 128 82;
+  --warn: 180 110 10;
+  --bad: 190 46 46;
+  --shadow: 17 27 46;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: 13 18 29; --surface: 20 27 42; --sunken: 27 35 53; --ink: 230 235 244; --muted: 160 171 192;
+    --faint: 112 124 147; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
+    --gold: 226 172 72; --good: 74 196 138; --warn: 232 170 70; --bad: 240 110 110; --shadow: 0 0 0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: 13 18 29; --surface: 20 27 42; --sunken: 27 35 53; --ink: 230 235 244; --muted: 160 171 192;
+  --faint: 112 124 147; --line: 40 50 72; --navy: 132 164 232; --navy-soft: 30 41 66; --navy-ink: 12 18 32;
+  --gold: 226 172 72; --good: 74 196 138; --warn: 232 170 70; --bad: 240 110 110; --shadow: 0 0 0;
+  color-scheme: dark;
+}
+
+html, body { background: rgb(var(--bg)); color: rgb(var(--ink)); }
+body { font-family: "IBM Plex Sans", "Noto Sans Bengali", system-ui, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: rgb(var(--surface)); }
+h1, h2, h3 { text-wrap: balance; }
+.bn, :lang(bn) .bn { font-family: "Noto Sans Bengali", "IBM Plex Sans", sans-serif; line-height: 1.85; font-size: 1.04em; letter-spacing: 0; word-spacing: 0.04em; }
+/* Bangla interface: Bengali-first font stack and more open line spacing so conjuncts and vowel signs never collide. */
+html[lang="bn"] body { font-family: "Noto Sans Bengali", "IBM Plex Sans", system-ui, sans-serif; line-height: 1.75; }
+html[lang="bn"] .eyebrow { letter-spacing: 0.02em; text-transform: none; font-size: 12px; }
+html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3 { line-height: 1.35; }
+html[lang="bn"] .font-display:not(textarea):not(input) { font-family: "Source Serif 4", "Noto Sans Bengali", Georgia, serif; }
+.tnum { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid rgb(var(--navy)); outline-offset: 2px; border-radius: 4px; }
+.eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: rgb(var(--muted)); }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+@layer components {
+  .card { @apply bg-surface border border-line rounded-card shadow-card; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-navy text-navy-ink hover:opacity-90; }
+  .btn-ghost { @apply btn border border-line bg-surface text-ink hover:bg-sunken; }
+  .btn-quiet { @apply btn text-navy hover:bg-navy-soft; }
+  .input { @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-navy/40; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-muted; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fadein .25s ease-out both; }
+  @keyframes fadein { from { opacity: .001; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
