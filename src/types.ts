@@ -91,11 +91,18 @@ export interface VocabWord {
   level: LevelNum
   /** Recognition-only: understand it when reading, but prefer a common word in your own writing. */
   rare?: boolean
+  /** M4: a common usage mistake (often by Bangla speakers), marked ✗. */
+  mistake?: string
+  /** M4: where the word is useful in exams (task type or topic). */
+  exam?: string
+  /** M4: related forms (analyse → analysis, analytical). Used to detect the word in learners' writing. */
+  family?: string[]
 }
 
 export type VocabCategory =
   | 'Academic' | 'Formal' | 'Business' | 'Analytical' | 'Economic' | 'Governance'
   | 'Social Issues' | 'Environment' | 'Science & Technology' | 'International Relations' | 'Education' | 'Development' | 'Core Writing'
+  | 'Public Administration' | 'Everyday'
 
 export interface PrecisionScale { words: string[]; notes: string[]; context: Bi }
 
@@ -173,7 +180,14 @@ export interface AssessmentResult {
 
 export interface LessonProgress { done: boolean; best: number; attempts: number; lastAt: string }
 
-export interface CardState { ease: number; interval: number; due: string; reps: number; lapses: number }
+export interface CardState { ease: number; interval: number; due: string; reps: number; lapses: number; /** M4: date first added (missing on cards saved before M4). */ added?: string }
+
+/** M4: answer-keyed evidence about one word. "meaning" = understanding checks; "use" = controlled-use items (gap fills, word choice, word form). */
+export interface WordEvidence { meaningOk: number; meaningMiss: number; meaningLast?: 'ok' | 'miss'; useOk: number; useMiss: number; useLast?: 'ok' | 'miss'; at: string }
+/** M4: a word the learner adds to their own notebook. Reviewed with spaced repetition under key `nb:<id>`. */
+export interface NotebookEntry { id: string; word: string; meaning: string; example: string; source?: string; addedAt: string }
+/** M4: a retention check — studied words tested again later with answer-keyed meaning items. */
+export interface RetentionCheck { date: string; asked: number; correct: number; missed: string[] }
 
 export interface WritingDoc {
   id: string
@@ -307,4 +321,8 @@ export interface UserState {
   mastery: Record<string, { r: (0 | 1)[]; at: string }>
   drills: Record<string, { n: number; scores: { at: string; total: number; max: number; engine: 'ai' | 'rule' | 'self' }[] }>
   typing: Record<string, number>
+  /** M4 vocabulary evidence, notebook and retention checks. */
+  wordEvidence: Record<string, WordEvidence>
+  notebook: NotebookEntry[]
+  retentionChecks: RetentionCheck[]
 }

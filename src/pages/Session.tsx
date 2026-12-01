@@ -10,6 +10,7 @@ import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { sessionSnapshot } from '../engine/versioning'
 import { useAiAvailable } from '../components/AiAssist'
 import { LabExerciseCard } from '../components/LabExerciseCard'
+import { recordEvidence } from '../engine/vocabKnowledge'
 import { WordCard } from './Vocab'
 import { lessonById } from '../data'
 import { ARGUMENTS, PASSAGES } from '../data/reading'
@@ -204,7 +205,7 @@ function VocabBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
       {c.apply.length > 0 && (
         <Section title="Apply the words">
           <p className="mb-3 text-sm text-muted">Recognising a word is not enough: choose it in context and pair it with its natural partners.</p>
-          <div className="grid gap-3">{c.apply.map((q, i) => <QuestionCard key={q.id} q={q} index={i} compact onResult={ok => { const n = { ...applied, [q.id]: ok }; setApplied(n); patch((r) => { const b = block('vocab', planned)(r); b.total++; if (ok) b.correct++; if (checked === 'ok' && allDone(n)) b.done = true }) }} />)}</div>
+          <div className="grid gap-3">{c.apply.map((q, i) => <QuestionCard key={q.id} q={q} index={i} compact onResult={ok => { const n = { ...applied, [q.id]: ok }; setApplied(n); patch((r, s) => { const b = block('vocab', planned)(r); b.total++; if (ok) b.correct++; if (c.applyWords[i]) recordEvidence(s, c.applyWords[i], 'use', ok); if (checked === 'ok' && allDone(n)) b.done = true }) }} />)}</div>
         </Section>
       )}
       <Section title="Use it in your own sentence">

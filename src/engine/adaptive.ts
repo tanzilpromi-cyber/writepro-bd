@@ -208,7 +208,7 @@ export function grammarContent(s: UserState, sp: SessionPlan): GrammarContent {
   return { lessonId, remedialId: remedial?.id, teach, adapt, questions: [...new Map(all.map(q => [q.id, q])).values()], reviewCount: review.length }
 }
 
-export interface VocabContent { due: import('../types').VocabWord[]; fresh: import('../types').VocabWord[]; colDue: typeof COLLOCATIONS; colNew: typeof COLLOCATIONS; apply: Question[] }
+export interface VocabContent { due: import('../types').VocabWord[]; fresh: import('../types').VocabWord[]; colDue: typeof COLLOCATIONS; colNew: typeof COLLOCATIONS; apply: Question[]; /** Word behind each of the first apply items (M4 evidence). */ applyWords: string[] }
 export const colKey = (phrase: string) => 'col:' + phrase
 
 export function vocabContent(s: UserState, sp: SessionPlan): VocabContent {
@@ -218,7 +218,8 @@ export function vocabContent(s: UserState, sp: SessionPlan): VocabContent {
   const colDue = COLLOCATIONS.filter(c => s.vocab[colKey(c.phrase)] && s.vocab[colKey(c.phrase)].due <= t).slice(0, 3)
   const colNew = sp.plan.newCollocations ? COLLOCATIONS.filter(c => !s.vocab[colKey(c.phrase)]).slice(0, sp.plan.newCollocations) : []
   const due = dueWords(s).slice(0, 5), fresh = nNew ? newWords(s, nNew, level) : []
-  return { due, fresh, colDue, colNew, apply: applicationItems([...fresh, ...due].slice(0, 3), [...colNew, ...colDue].slice(0, 2)) }
+  const applyW = [...fresh, ...due].slice(0, 3)
+  return { due, fresh, colDue, colNew, apply: applicationItems(applyW, [...colNew, ...colDue].slice(0, 2)), applyWords: applyW.map(w => w.word) }
 }
 
 /** Lab operations practised in each phase (M3). Phase 1 uses the word-order trainer instead; exam phases mix everything. */

@@ -1,4 +1,4 @@
-import type { LevelNum, MonthlyResult, Question, SkillScores, UserState, WritingBasis } from '../types'
+import type { VocabWord, LevelNum, MonthlyResult, Question, SkillScores, UserState, WritingBasis } from '../types'
 import { selfCategories } from './scoring'
 import { lessonById } from '../data'
 import { VOCAB } from '../data/vocab'
@@ -42,7 +42,9 @@ export function buildMonthlyExam(s: UserState, month: number): MonthlyExam {
   const vocab: Question[] = []
   for (let i = 0; i < 5 && vpool.length; i++) {
     const w = vpool.splice(Math.floor(r() * vpool.length), 1)[0]
-    const others = VOCAB.filter(o => o.word !== w.word && o.pos === w.pos).sort((a, b) => a.word.localeCompare(b.word)).slice(0, 3)
+    // Same part of speech first; other words fill the set when too few share it (e.g. prepositions).
+    const byWord = (a: VocabWord, b: VocabWord) => a.word.localeCompare(b.word)
+    const others = [...VOCAB.filter(o => o.word !== w.word && o.pos === w.pos).sort(byWord), ...VOCAB.filter(o => o.word !== w.word && o.pos !== w.pos).sort(byWord)].slice(0, 3)
     vocab.push(mcq(`(Month ${month} exam) Which sentence uses "${w.word}" correctly and naturally?`, [w.example, ...others.map(o => o.example.replace(new RegExp(o.word.split(' ')[0], 'i'), w.word))], 0, `"${w.word}" means: ${w.def}`, `${w.word} = ${w.bn}`, 'word-choice'))
   }
   const passageId = `x${String(month).padStart(2, '0')}`

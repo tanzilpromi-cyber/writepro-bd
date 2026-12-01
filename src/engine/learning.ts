@@ -60,7 +60,7 @@ export function recommendedLesson(s: UserState): { lesson: Lesson; reason: strin
 export const vocabKey = (w: VocabWord) => w.word
 
 export function reviewCard(prev: CardState | undefined, grade: 0 | 3 | 4 | 5): CardState {
-  const c: CardState = prev ? { ...prev } : { ease: 2.5, interval: 0, due: today(), reps: 0, lapses: 0 }
+  const c: CardState = prev ? { ...prev } : { ease: 2.5, interval: 0, due: today(), reps: 0, lapses: 0, added: today() }
   if (grade < 3) { c.reps = 0; c.interval = 1; c.lapses += 1 }
   else {
     c.reps += 1

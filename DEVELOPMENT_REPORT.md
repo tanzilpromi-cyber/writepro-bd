@@ -232,3 +232,11 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - the lab used in daily sessions by phase.
 
   Tests: 52 unit/content tests and 8 browser suites.
+- **M4 — Vocabulary and spaced repetition (batch 1):** `docs/M4_COMPLETION_REPORT.md`. Summary:
+  - 252 entries (100 new, including the public-administration and everyday categories), all with the 11 specified fields plus a word family;
+  - 30 words-often-confused sets and 40 word-form items, answer-keyed;
+  - a four-level knowledge model where each level has its own evidence (self-rated recognition only up to level 1; productive use detected in the learner's own writing);
+  - a personal notebook, weekly revision and a monthly retention check;
+  - the self-rated "retention" figure relabelled.
+
+  Tests: 63 unit/content tests and 9 browser suites.

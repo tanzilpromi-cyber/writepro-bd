@@ -1,11 +1,14 @@
 import type { LevelNum, PrecisionScale, VocabCategory, VocabWord } from '../types'
+import { VOCAB_EXTRA } from './vocabExtra'
+import { VOCAB_PUBLIC } from './vocabPublic'
+import { VOCAB_EVERYDAY } from './vocabEveryday'
 
 // Compact constructor: lists are comma-separated strings.
 const v = (cat: VocabCategory, level: LevelNum, word: string, bn: string, pron: string, pos: string, def: string, example: string, exampleBn: string, syn: string, ant: string, colloc: string, usage: string): VocabWord =>
   ({ cat, level, word, bn, pron, pos, def, example, exampleBn, syn: split(syn), ant: split(ant), colloc: split(colloc), usage })
 const split = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean)
 
-export const VOCAB: VocabWord[] = [
+const VOCAB_BASE: VocabWord[] = [
   // ── Academic ──
   v('Academic', 2, 'significant', 'গুরুত্বপূর্ণ / উল্লেখযোগ্য', 'sig-NIF-i-kuhnt', 'adjective', 'Important enough to have a noticeable effect or influence.', 'Education plays a significant role in economic development.', 'অর্থনৈতিক উন্নয়নে শিক্ষা গুরুত্বপূর্ণ ভূমিকা পালন করে।', 'important, notable, substantial', 'insignificant, minor, negligible', 'significant role, significant increase, statistically significant', 'Best with measurable change ("a significant rise in exports"). Do not stack with "very".'),
   v('Academic', 2, 'analyse', 'বিশ্লেষণ করা', 'AN-uh-lyz', 'verb', 'To examine something in detail to understand its parts or causes.', 'The report analyses the causes of rising food prices.', 'প্রতিবেদনটি খাদ্যমূল্য বৃদ্ধির কারণগুলো বিশ্লেষণ করে।', 'examine, evaluate, study', 'ignore, overlook', 'analyse data, analyse the causes, critically analyse', 'Task word in essay questions: break the topic into causes/parts and explain each.'),
@@ -173,6 +176,9 @@ export const VOCAB: VocabWord[] = [
   v('Analytical', 6, 'caveat', 'সতর্কতামূলক শর্ত', 'KAV-ee-at', 'noun', 'A warning or condition that limits a statement.', 'One caveat is that the survey covered only urban households.', 'একটি সতর্কতা হলো জরিপে শুধু শহুরে পরিবার অন্তর্ভুক্ত ছিল।', 'qualification, limitation, warning', '', 'with the caveat that, an important caveat, add a caveat', 'Signals honest limits to evidence — valued by examiners.'),
   v('Analytical', 6, 'paradox', 'আপাতবিরোধ', 'PAR-uh-doks', 'noun', 'A situation that seems impossible because it has two opposite features.', 'The paradox is that graduate unemployment is high while employers report skill shortages.', 'আপাতবিরোধটি হলো স্নাতক বেকারত্ব বেশি, অথচ নিয়োগকর্তারা দক্ষ কর্মীর অভাবের কথা বলেন।', 'contradiction, puzzle', '', 'the paradox of, a striking paradox, paradoxically', 'Good for introductions that frame a problem.'),
 ]
+
+/** All entries: the original 152 with their M4 fields merged in, then the M4 batches. */
+export const VOCAB: VocabWord[] = [...VOCAB_BASE.map(w => ({ ...w, ...VOCAB_EXTRA[w.word] })), ...VOCAB_PUBLIC, ...VOCAB_EVERYDAY]
 
 export const PRECISION: PrecisionScale[] = [
   { words: ['important', 'significant', 'crucial', 'paramount'], notes: ['Neutral; always correct.', 'Important enough to have a noticeable, often measurable effect.', 'Decisive; the outcome depends on it.', 'Above everything else; rare and very formal. Use at most once.'], context: { en: 'Choose by how much depends on it. Most essay sentences need "important" or "significant"; save "crucial" for a real turning point and "paramount" for your single highest priority.', bn: 'কতটা নির্ভরশীলতা, তা দেখে বেছে নিন। বেশিরভাগ বাক্যে important বা significant; সত্যিকারের নির্ণায়ক বিষয়ে crucial; সর্বোচ্চ অগ্রাধিকারে paramount।' } },

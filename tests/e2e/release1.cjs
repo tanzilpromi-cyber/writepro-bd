@@ -56,7 +56,7 @@ const log = (...a) => { out.push(a.join(' ')); console.log(...a) }
     await page.goto(URL + '#grammar'); await page.click('text=Start 10-question drill'); await page.waitForTimeout(150); await overflow('grammar drill')
     // Vocab review flip + grade
     await page.goto(URL + '#vocab'); await page.click('text=Show meaning'); await page.click('button:has-text("Good")'); await overflow('vocab review')
-    for (const tab of ['Word bank', 'Precision', 'Quiz']) { await page.click(`[role=tab]:has-text("${tab}")`); await page.waitForTimeout(100); await overflow('vocab ' + tab) }
+    for (const tab of ['Word bank', 'Practice', 'Notebook', 'Revision', 'My progress', 'Precision']) { await page.click(`[role=tab]:has-text("${tab}")`); await page.waitForTimeout(100); await overflow('vocab ' + tab) }
     // Coach with example (rule engine — no AI here)
     await page.goto(URL + '#coach'); await page.waitForTimeout(300)
     await page.click('text=Load an example with typical mistakes'); await page.click('main button:has-text("Get feedback")')
