@@ -13,6 +13,7 @@ import EssayAcademy from './pages/EssayAcademy'
 import Translation from './pages/Translation'
 import Practice from './pages/Practice'
 import Coach from './pages/Coach'
+import Calibration from './pages/Calibration'
 import Mock from './pages/Mock'
 import Progress from './pages/Progress'
 import Preferences from './pages/Preferences'
@@ -45,6 +46,7 @@ export default function App() {
       case 'daily': case 'today': return <Session />
       case 'program': case 'exam': case 'report': return <Program page={page} param={param} />
       case 'learnerreport': return <LearnerReport />
+      case 'calibrate': return <Calibration />
       default: return <Dashboard />
     }
   })()

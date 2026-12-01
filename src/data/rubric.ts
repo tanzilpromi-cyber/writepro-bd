@@ -13,15 +13,20 @@ export const bandOf = (score: number) => BANDS.find(b => score >= b.min)!
 /** Band descriptors, highest band first. Used by AI marking and shown to learners. */
 export const RUBRIC: Record<CategoryKey, [string, string, string, string, string]> = {
   grammar: ['Virtually error-free, including complex structures.', 'Occasional minor slips; complex structures mostly accurate.', 'Some errors (agreement, articles, tense) that rarely obscure meaning.', 'Frequent errors in basic patterns; meaning sometimes unclear.', 'Errors in most sentences; meaning often unclear.'],
-  vocabulary: ['Precise, natural word choice and collocation throughout.', 'Mostly precise; a few imprecise or unnatural choices.', 'Adequate but general; some repetition or wrong collocation.', 'Limited range; noticeable misuse and direct translation.', 'Very limited; frequent wrong words.'],
-  structure: ['Wide, controlled variety of sentence types.', 'Good variety with occasional awkwardness.', 'Some variety; relies on simple/compound forms.', 'Mostly simple sentences, some fragments or run-ons.', 'Sentence boundaries frequently broken.'],
+  vocabulary: ['Every word chosen precisely for the meaning.', 'Mostly precise; a few imprecise choices.', 'Adequate but general; some vague or repeated words.', 'Limited range; noticeable misuse.', 'Very limited; frequent wrong words.'],
+  structure: ['Every sentence well formed, including complex ones.', 'Sentences controlled with occasional awkwardness.', 'Mostly controlled; some awkward or overloaded sentences.', 'Some fragments or run-ons; control often lost.', 'Sentence boundaries frequently broken.'],
+  collocation: ['Natural, idiomatic word combinations throughout.', 'Mostly natural; rare unnatural combinations.', 'Some unnatural phrasing or translated expressions.', 'Frequent unnatural combinations and direct translation from Bangla.', 'Expression rarely natural.'],
+  variety: ['A wide, purposeful variety of sentence types and openings.', 'Good variety with some repetition.', 'Some variety; relies on simple and compound forms.', 'Mostly simple sentences with repetitive openings.', 'Almost no variety.'],
+  evidence: ['Specific, relevant examples or evidence support every main point.', 'Most points supported with specific examples.', 'Some support, often general rather than specific.', 'Claims mostly unsupported or supported by vague examples.', 'No evidence or examples.'],
+  relevance: ['Every part answers the exact question.', 'Relevant throughout with minor drift.', 'Mostly relevant; some general or off-topic material.', 'Often off the question.', 'Does not address the question.'],
+  concision: ['No unnecessary words; every sentence earns its place.', 'Concise with minor wordiness.', 'Some repetition or padding.', 'Frequently wordy or repetitive.', 'Heavily padded.'],
   clarity: ['Every sentence clear and natural.', 'Clear with minor awkwardness.', 'Generally clear; some sentences need rereading.', 'Often unclear or wordy.', 'Hard to follow.'],
   coherence: ['Ideas progress logically; every sentence serves the point.', 'Logical progression with minor lapses.', 'Mostly logical; some jumps or irrelevant sentences.', 'Ideas loosely connected; weak focus.', 'No clear line of thought.'],
   cohesion: ['Linking devices varied, accurate and unobtrusive.', 'Good linking; occasional mechanical transitions.', 'Basic linking; some overuse or misuse.', 'Few or incorrect linking words.', 'Sentences unconnected.'],
   argument: ['Clear position, well-supported, counterargument handled.', 'Clear position, mostly supported with examples.', 'Position present; support general or thin.', 'Claims mostly unsupported.', 'No identifiable argument.'],
   organization: ['Structure fits the task perfectly (intro/body/conclusion or format).', 'Well organised with minor imbalance.', 'Recognisable structure; some weak parts.', 'Structure unclear or incomplete.', 'No organisation.'],
   formality: ['Consistently appropriate register.', 'Appropriate with rare informal slips.', 'Some informal language or contractions.', 'Often informal or inappropriate.', 'Register inappropriate throughout.'],
-  effectiveness: ['Would earn top marks in a competitive exam.', 'A strong exam answer.', 'A solid, competent answer.', 'A developing answer with clear weaknesses.', 'Does not yet meet the task.'],
+  effectiveness: ['Completes every part of the task fully; would earn top marks.', 'Completes the task well.', 'Completes the main parts of the task.', 'Completes the task only partly.', 'Does not yet meet the task.'],
 }
 
 export const BENCHMARK_PROMPT = 'Write a paragraph (120–160 words) on the effects of traffic congestion in Dhaka.'

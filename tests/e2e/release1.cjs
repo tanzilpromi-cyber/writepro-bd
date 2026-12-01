@@ -60,7 +60,9 @@ const log = (...a) => { out.push(a.join(' ')); console.log(...a) }
     // Coach with example (rule engine — no AI here)
     await page.goto(URL + '#coach'); await page.waitForTimeout(300)
     await page.click('text=Load an example with typical mistakes'); await page.click('main button:has-text("Get feedback")')
-    await page.waitForSelector('text=Sentence clinic', { timeout: 15000 })
+    // M7: the revision loop comes first; the full report (with the clinic) is in a details element.
+    await page.waitForSelector('[data-loop]', { timeout: 15000 })
+    await page.click('summary:has-text("Full report")'); await page.waitForSelector('text=Sentence clinic', { timeout: 5000 })
     log(`[${w}] coach clinic rows:`, await page.locator('textarea[id^=clinic-]').count())
     await overflow('coach result')
     // Practice: new paragraph, type, autosave

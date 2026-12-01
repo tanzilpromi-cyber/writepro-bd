@@ -1,17 +1,35 @@
 import { useState } from 'react'
 import { useL } from '../i18n'
-import { CATEGORIES, NOT_ASSESSED_BY_RULES, type CoachResult } from '../engine/coach'
+import { CATEGORIES, NOT_ASSESSED_BY_RULES, PROBLEM_KINDS, PROBLEM_LABEL, type CoachError, type CoachResult, type ProblemKind } from '../engine/coach'
 import { lessonById } from '../data'
 import { href } from '../router'
 import { Bar, BnNote, Pill, Ring, Section } from './ui'
 import { DiffView } from './DiffView'
 import { Icon } from './Icon'
 
-const KIND_LABEL = {
-  grammar: { en: 'Grammar mistakes', bn: 'ব্যাকরণগত ভুল', tone: 'bad' as const },
-  vocabulary: { en: 'Vocabulary mistakes', bn: 'শব্দ ব্যবহারের ভুল', tone: 'warn' as const },
-  structure: { en: 'Sentence structure problems', bn: 'বাক্য গঠনের সমস্যা', tone: 'warn' as const },
-  style: { en: 'Stylistic improvements (optional)', bn: 'লেখার মান উন্নত করার পরামর্শ', tone: 'navy' as const },
+const TONE: Record<ProblemKind, 'bad' | 'warn' | 'navy'> = { grammar: 'bad', wordchoice: 'warn', unnatural: 'warn', reasoning: 'warn', structure: 'warn', style: 'navy' }
+
+function Marked({ sentence, wrong }: { sentence: string; wrong: string }) {
+  const i = wrong ? sentence.indexOf(wrong) : -1
+  if (i < 0) return <>{sentence}</>
+  return <>{sentence.slice(0, i)}<mark className="rounded bg-bad/15 px-0.5 text-bad">{wrong}</mark>{sentence.slice(i + wrong.length)}</>
+}
+
+/** One problem with everything the specification asks for (Part 4). */
+function Problem({ e }: { e: CoachError }) {
+  const [show, setShow] = useState(false)
+  return (
+    <li className="rounded-lg border border-line p-3 text-sm" data-problem={e.kind}>
+      {e.sentence ? <p className="font-display text-[0.98rem]"><span className="eyebrow mr-1">Original</span><Marked sentence={e.sentence} wrong={e.original} /></p>
+        : <p className="font-display text-[0.98rem]"><mark className="rounded bg-bad/15 px-0.5 text-bad">{e.original}</mark></p>}
+      {(e.correctedSentence || e.correction) && <p className="mt-1"><span className="eyebrow mr-1">Corrected</span><span className="font-display">{e.correctedSentence ?? e.correction}</span></p>}
+      <p className="mt-1">{e.explain.en}</p><BnNote text={e.explain.bn} />
+      {e.improvedSentence && e.improvedSentence !== e.correctedSentence && <p className="mt-1"><span className="eyebrow mr-1">Improved</span><span className="font-display">{e.improvedSentence}</span>{e.improveWhy && <span className="block text-muted">Why it is better: {e.improveWhy.en}</span>}</p>}
+      {e.improveWhy?.bn && <BnNote text={e.improveWhy.bn} />}
+      {e.exercise && <div className="mt-2 rounded-md border border-dashed border-line px-3 py-2"><span className="eyebrow mr-1">New exercise</span>{e.exercise.prompt}
+        {show ? <p className="mt-1"><b>Answer:</b> {e.exercise.answer} <span className="text-xs text-muted">(written by AI, not answer-checked)</span></p> : <button className="ml-2 text-xs text-navy hover:underline" onClick={() => setShow(true)}>Show answer</button>}</div>}
+    </li>
+  )
 }
 
 export function FeedbackReport({ r }: { r: CoachResult }) {
@@ -19,7 +37,7 @@ export function FeedbackReport({ r }: { r: CoachResult }) {
   const [view, setView] = useState<'corrected' | 'improved' | 'original'>('corrected')
   const errors = r.errors.filter(e => e.severity === 'error')
   const suggestions = r.errors.filter(e => e.severity === 'suggestion')
-  const groups = (['grammar', 'vocabulary', 'structure'] as const).map(k => ({ k, items: errors.filter(e => e.kind === k) })).filter(g => g.items.length)
+  const groups = PROBLEM_KINDS.filter(k => k !== 'style').map(k => ({ k, items: errors.filter(e => e.kind === k) })).filter(g => g.items.length)
   const styleItems = [...errors.filter(e => e.kind === 'style'), ...suggestions]
 
   return (
@@ -76,23 +94,15 @@ export function FeedbackReport({ r }: { r: CoachResult }) {
           <div className="grid gap-5">
             {groups.map(g => (
               <div key={g.k}>
-                <h3 className="mb-2 flex items-center gap-2 font-semibold"><Pill tone={KIND_LABEL[g.k].tone}>{g.items.length}</Pill>{KIND_LABEL[g.k].en} <span className="bn text-sm font-normal text-muted" lang="bn">({KIND_LABEL[g.k].bn})</span></h3>
-                <ul className="grid gap-2">
-                  {g.items.map((e, i) => (
-                    <li key={i} className="rounded-lg border border-line p-3">
-                      <p className="text-[0.97rem]"><span className="text-bad line-through decoration-bad/40">{e.original}</span>{e.correction && <> <Icon name="chevron" size={14} className="inline text-faint" /> <span className="font-medium text-good">{e.correction}</span></>}</p>
-                      <p className="mt-1 text-sm">{e.explain.en}</p>
-                      <BnNote text={e.explain.bn} />
-                    </li>
-                  ))}
-                </ul>
+                <h3 className="mb-2 flex items-center gap-2 font-semibold"><Pill tone={TONE[g.k]}>{g.items.length}</Pill>{PROBLEM_LABEL[g.k].en} <span className="bn text-sm font-normal text-muted" lang="bn">({PROBLEM_LABEL[g.k].bn})</span></h3>
+                <ul className="grid gap-2">{g.items.map((e, i) => <Problem key={i} e={e} />)}</ul>
               </div>
             ))}
           </div>
         )}
         {styleItems.length > 0 && (
           <div className="mt-5">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold"><Pill tone="navy">{styleItems.length}</Pill>{KIND_LABEL.style.en} <span className="bn text-sm font-normal text-muted" lang="bn">({KIND_LABEL.style.bn})</span></h3>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold"><Pill tone="navy">{styleItems.length}</Pill>{PROBLEM_LABEL.style.en} <span className="bn text-sm font-normal text-muted" lang="bn">({PROBLEM_LABEL.style.bn})</span></h3>
             <p className="mb-2 text-xs text-muted">These are not errors and do not lower your grammar score. Use them if they suit your meaning.</p>
             <ul className="grid gap-2">{styleItems.map((e, i) => <li key={i} className="rounded-lg border border-dashed border-line p-3 text-sm"><span className="font-medium">“{e.original}”</span>{e.correction && <> → {e.correction}</>}<span className="text-muted"> — {e.explain.en}</span><BnNote text={e.explain.bn} /></li>)}</ul>
           </div>

@@ -14,7 +14,7 @@ export function defaultState(): UserState {
   return {
     version: 1, name: '', goal: 'General', uiLang: 'en', support: 'beginner', supportAuto: true, theme: 'system',
     createdAt: new Date().toISOString(), lessons: {}, vocab: {}, docs: [], feedback: [], activity: [],
-    mistakeTags: {}, dailyHistory: {}, mocks: [], labDone: {}, translationDone: {}, weeklyGoal: 1500, itemSrs: {}, mistakeLog: [], mastery: {}, typing: {}, drills: {}, wordEvidence: {}, notebook: [], retentionChecks: [], criticalDone: {}, compositions: {},
+    mistakeTags: {}, dailyHistory: {}, mocks: [], labDone: {}, translationDone: {}, weeklyGoal: 1500, itemSrs: {}, mistakeLog: [], mastery: {}, typing: {}, drills: {}, wordEvidence: {}, notebook: [], retentionChecks: [], criticalDone: {}, compositions: {}, revisions: [], weaknessReview: {},
   }
 }
 
@@ -24,7 +24,7 @@ export function migrate(s: UserState): UserState {
   // Programs saved before versioning existed were already on the Milestone 2 order (version 2).
   if (s.program && s.program.contentVersion === undefined) s.program = { ...s.program, contentVersion: 2 }
   s.mastery ??= {}; s.typing ??= {}; s.drills ??= {}; s.itemSrs ??= {}; s.mistakeLog ??= []
-  s.wordEvidence ??= {}; s.notebook ??= []; s.retentionChecks ??= []; s.criticalDone ??= {}; s.compositions ??= {}
+  s.wordEvidence ??= {}; s.notebook ??= []; s.retentionChecks ??= []; s.criticalDone ??= {}; s.compositions ??= {}; s.revisions ??= []; s.weaknessReview ??= {}
   return s
 }
 

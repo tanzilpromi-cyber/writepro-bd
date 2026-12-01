@@ -345,4 +345,7 @@ export interface UserState {
   criticalDone: Record<string, CriticalResult>
   /** M6 compositions written through the seven-stage process. */
   compositions: Record<string, CompositionProject>
+  /** M7 revision loops and the spaced review of weaknesses (keyed by error tag). */
+  revisions: import('./engine/revision').RevisionRecord[]
+  weaknessReview: Record<string, CardState>
 }

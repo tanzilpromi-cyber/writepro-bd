@@ -5,6 +5,8 @@ import { href } from '../router'
 import { PageHeader, Pill, wordCount, uid } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { FeedbackReport } from '../components/FeedbackReport'
+import { RevisionLoop } from '../components/RevisionLoop'
+import { DueWeaknesses } from '../components/DueWeaknesses'
 import { SentenceClinic, clinicItems } from '../components/SentenceClinic'
 import { useAiAvailable } from '../components/AiAssist'
 import { aiErrorMessage, aiEvaluate, ruleEvaluate, type CoachResult, type WritingKind } from '../engine/coach'
@@ -71,6 +73,7 @@ export default function Coach() {
         </div>
       )}
 
+      <DueWeaknesses />
       <section className="card grid gap-4 p-5">
         <div className="flex flex-wrap gap-3">
           <label className="grid gap-1 text-sm" htmlFor="coach-kind"><span className="font-medium">Type of writing</span>
@@ -91,9 +94,12 @@ export default function Coach() {
       </section>
 
       {note && <div className="mt-5 rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{note}</div>}
-      <div ref={resRef} className="mt-6 scroll-mt-20">{result && <>
-        {clinicItems(result).length > 0 && <section className="card mb-6 p-5"><h2 className="mb-1 font-display text-lg font-semibold">Sentence clinic: fix it yourself first</h2><SentenceClinic r={result} /></section>}
-        {clinicItems(result).length > 0 ? <details className="card p-4"><summary className="cursor-pointer font-medium">Full report: corrected and improved text, error analysis (open after the clinic)</summary><div className="mt-4"><FeedbackReport r={result} /></div></details> : <FeedbackReport r={result} />}</>}</div>
+      <div ref={resRef} className="mt-6 grid scroll-mt-20 gap-6">{result && <>
+        <section className="card p-5"><h2 className="mb-1 font-display text-lg font-semibold">Revise it yourself</h2>
+          <p className="mb-4 text-sm text-muted">The revision loop comes first: you see your weaknesses and hints, rewrite, compare, then try a new exercise. The full report with every correction is below; open it after rewriting.</p>
+          <RevisionLoop key={result.original + result.engine} r={result} kind={kind} /></section>
+        <details className="card p-4"><summary className="cursor-pointer font-medium">Full report: scores, corrected and improved text, every problem explained (open after rewriting)</summary>
+          <div className="mt-4 grid gap-6">{clinicItems(result).length > 0 && <section><h2 className="mb-1 font-display text-lg font-semibold">Sentence clinic</h2><SentenceClinic r={result} /></section>}<FeedbackReport r={result} /></div></details></>}</div>
     </div>
   )
 }

@@ -3,13 +3,13 @@ import type { Question } from '../types'
 import { useStore, logAnswers } from '../store/store'
 import { analyse } from '../engine/rules'
 import { recordAnswer } from '../engine/mastery'
-import type { CoachError, CoachResult } from '../engine/coach'
+import { PROBLEM_LABEL, type CoachError, type CoachResult, type ProblemKind } from '../engine/coach'
 import { BnNote, Pill, QuestionCard, normalise, similarQuestion } from './ui'
 import { Icon } from './Icon'
 import { ALL_LESSONS } from '../data'
 import { useL } from '../i18n'
 
-const KIND = { grammar: ['Grammar mistake', 'ব্যাকরণগত ভুল'], vocabulary: ['Vocabulary mistake', 'শব্দ ব্যবহারের ভুল'], structure: ['Sentence structure problem', 'বাক্য গঠনের সমস্যা'], style: ['Style', 'লেখার মান'] } as const
+const KIND = Object.fromEntries(Object.entries(PROBLEM_LABEL).map(([k, v]) => [k, [v.en, v.bn]])) as Record<ProblemKind, [string, string]>
 
 interface Item { sentence: string; errors: CoachError[]; corrected?: string; improved?: string }
 

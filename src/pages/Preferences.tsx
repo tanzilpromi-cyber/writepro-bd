@@ -62,15 +62,16 @@ export default function Preferences() {
       </Section>
 
       <Section title="AI evaluation">
-        <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
-        <details className="mt-3 text-sm" open={!ai.available && !ai.checking}>
+        <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'WRITEPRO server' ? 'AI evaluation is active through the WRITEPRO server. The API key is held on the server; none is stored in your browser.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
+        {ai.via !== 'WRITEPRO server' && <details className="mt-3 text-sm" open={!ai.available && !ai.checking}>
           <summary className="cursor-pointer font-medium text-navy">Self-hosted: use an Anthropic API key</summary>
-          <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit. This is an interim option: a server-side connection, where no key is kept in the browser, is planned.</p>
+          <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit. Site owners should use the server-side proxy instead (server/ai-proxy.mjs), so that no key is kept in any browser.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input id="p-key" type="password" autoComplete="off" className="input max-w-sm" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" aria-label="Anthropic API key" />
             <button className="btn-primary" onClick={() => { update(s => { s.apiKey = key.trim() || undefined }); setMsg(key.trim() ? 'Key saved on this device.' : 'Key removed.') }}>Save key</button>
           </div>
-        </details>
+        </details>}
+        {ai.available && <p className="mt-3 text-sm"><a className="font-medium text-navy hover:underline" href={href('calibrate')}>Check the AI's accuracy (calibration)</a></p>}
         {msg && <p className="mt-2 text-sm text-good">{msg}</p>}
       </Section>
 

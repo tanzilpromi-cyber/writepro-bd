@@ -7,17 +7,34 @@ import type { Bi } from '../types'
 import { rubricForPrompt } from '../data/rubric'
 import type AnthropicT from '@anthropic-ai/sdk'
 
+/** The 15 criteria of the specification (Part 4). Keys of the original ten are kept so that saved
+ *  feedback and the exam rubrics still match; "effectiveness" is the task-completion criterion. */
 export const CATEGORIES = [
-  ['grammar', 'Grammar accuracy'], ['vocabulary', 'Vocabulary usage'], ['structure', 'Sentence structure'], ['clarity', 'Clarity'],
-  ['coherence', 'Coherence'], ['cohesion', 'Cohesion'], ['argument', 'Argument development'], ['organization', 'Organization'],
-  ['formality', 'Formality'], ['effectiveness', 'Overall effectiveness'],
+  ['grammar', 'Grammatical accuracy'], ['vocabulary', 'Vocabulary precision'], ['collocation', 'Collocation and naturalness'],
+  ['structure', 'Sentence structure'], ['variety', 'Sentence variety'], ['clarity', 'Clarity'], ['coherence', 'Coherence'],
+  ['cohesion', 'Cohesion'], ['organization', 'Paragraph organisation'], ['argument', 'Argument development'],
+  ['evidence', 'Evidence and examples'], ['relevance', 'Relevance to the question'], ['formality', 'Formality and register'],
+  ['concision', 'Concision'], ['effectiveness', 'Task completion'],
 ] as const
 export type CategoryKey = typeof CATEGORIES[number][0]
 
 export type WritingKind = 'Essay' | 'Paragraph' | 'Précis' | 'Translation' | 'Letter' | 'Report' | 'Free'
 
+/** The six kinds of problem the specification distinguishes (Part 4). */
+export type ProblemKind = 'grammar' | 'wordchoice' | 'unnatural' | 'reasoning' | 'structure' | 'style'
+export const PROBLEM_KINDS: ProblemKind[] = ['grammar', 'wordchoice', 'unnatural', 'reasoning', 'structure', 'style']
+export const PROBLEM_LABEL: Record<ProblemKind, { en: string; bn: string }> = {
+  grammar: { en: 'Grammatical error', bn: 'ব্যাকরণগত ভুল' },
+  wordchoice: { en: 'Incorrect word choice', bn: 'ভুল শব্দ নির্বাচন' },
+  unnatural: { en: 'Unnatural expression', bn: 'অস্বাভাবিক প্রকাশভঙ্গি' },
+  reasoning: { en: 'Weak reasoning', bn: 'দুর্বল যুক্তি' },
+  structure: { en: 'Structural problem', bn: 'গঠনগত সমস্যা' },
+  style: { en: 'Optional style improvement', bn: 'ঐচ্ছিক শৈলীগত উন্নতি' },
+}
+const fromRuleKind = (k: IssueKind): ProblemKind => (k === 'vocabulary' ? 'wordchoice' : k)
+
 export interface CoachError {
-  kind: IssueKind               // grammar | vocabulary | structure | style
+  kind: ProblemKind             // grammar | wordchoice | unnatural | reasoning | structure | style
   severity: 'error' | 'suggestion'
   original: string
   correction?: string
@@ -26,6 +43,10 @@ export interface CoachError {
   sentence?: string             // the learner's full sentence containing the error
   correctedSentence?: string    // that sentence with real errors fixed
   improvedSentence?: string     // a more natural, precise version
+  /** Why the improved version is better (M7). */
+  improveWhy?: Bi
+  /** A new exercise on the same weakness, written by the AI (not answer-verified). */
+  exercise?: { prompt: string; answer: string }
 }
 
 export interface CoachResult {
@@ -44,7 +65,8 @@ export interface CoachResult {
   errors: CoachError[]
   vocabulary: { from: string; to: string; note: Bi }[]
   sentences: { before: string; after: string; why: Bi }[]
-  weaknesses: { area: string; detail: Bi; lessonTag: string }[]
+  /** The three most important weaknesses; `tag` is the error tag used for practice and review. */
+  weaknesses: { area: string; detail: Bi; lessonTag: string; tag?: string }[]
   strengths: string[]
   stats?: Pick<Analysis, 'words' | 'sentences' | 'paragraphs' | 'avgLen' | 'complexShare' | 'transitions' | 'academic'>
 }
@@ -115,7 +137,7 @@ export function ruleEvaluate(text: string, kind: WritingKind): CoachResult {
       improved = corrected
       for (const [re, to] of UPGRADES.slice(0, 5)) improved = improved.replace(re, m => (m[0] === m[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to))
     }
-    return { kind: i.kind, severity: i.severity, original: i.original, correction: i.replacement, explain: i.explain, tag: i.tag, sentence: i.sentence, correctedSentence: corrected, improvedSentence: improved }
+    return { kind: fromRuleKind(i.kind), severity: i.severity, original: i.original, correction: i.replacement, explain: i.explain, tag: i.tag, sentence: i.sentence, correctedSentence: corrected, improvedSentence: improved }
   })
   const vocabulary: CoachResult['vocabulary'] = []
   for (const [re, to, note] of UPGRADES) {
@@ -143,7 +165,7 @@ export function ruleEvaluate(text: string, kind: WritingKind): CoachResult {
   if (a.sentences > 4 && a.complexShare < 0.2) ranked.push('variety')
   if ((kind === 'Essay' || kind === 'Free') && a.words > 120 && a.examples + a.evidence === 0) ranked.push('development')
   if (kind === 'Essay' && a.words > 180 && a.paragraphs < 3) ranked.push('organization')
-  const weaknesses = [...new Set(ranked)].filter(t => TAG_TO_LESSON[t]).slice(0, 3).map(t => ({ area: TAG_TO_LESSON[t].area, detail: TAG_TO_LESSON[t].detail, lessonTag: TAG_TO_LESSON[t].lesson }))
+  const weaknesses = [...new Set(ranked)].filter(t => TAG_TO_LESSON[t]).slice(0, 3).map(t => ({ area: TAG_TO_LESSON[t].area, detail: TAG_TO_LESSON[t].detail, lessonTag: TAG_TO_LESSON[t].lesson, tag: t }))
 
   // Observations only: things the engine can actually see. No praise for long or "academic" words.
   const errCount = a.issues.filter(i => i.severity === 'error').length
@@ -175,14 +197,33 @@ export function getSample(): Promise<SampleFn | null> {
   return samplePromise
 }
 
-export type AiAvailability = 'runtime' | 'apikey' | 'none'
+export type AiAvailability = 'runtime' | 'proxy' | 'apikey' | 'none'
 
-function buildPrompt(text: string, kind: WritingKind, task: string | undefined, bangla: boolean) {
+/** Website path (decision D1): a server the site owner runs holds the API key; the browser holds none.
+ *  Set at build time with VITE_AI_PROXY_URL. Empty means no proxy. */
+export const AI_PROXY_URL: string = (() => { try { return String((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_AI_PROXY_URL ?? '') } catch { return '' } })()
+
+async function proxyCall(prompt: string, maxTokens: number, signal?: AbortSignal): Promise<string> {
+  let res: Response
+  try { res = await fetch(AI_PROXY_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, maxTokens }), signal }) }
+  catch (e) { if ((e as Error)?.name === 'AbortError') throw { code: 'cancelled', message: 'Cancelled' }; throw { code: 'network', message: 'The AI service could not be reached.' } }
+  const body = await res.json().catch(() => ({})) as { text?: string; error?: { code?: string; message?: string } }
+  if (body.error || !res.ok) throw { code: body.error?.code ?? `http_${res.status}`, message: body.error?.message ?? 'The AI service could not answer.' }
+  return body.text ?? ''
+}
+
+export function buildPrompt(text: string, kind: WritingKind, task: string | undefined, bangla: boolean) {
   return `You are an expert English writing examiner and teacher for Bangladeshi learners preparing for BCS, bank recruitment and IBA MBA exams.
 Evaluate the learner's ${kind.toLowerCase()} below. Be accurate, fair and encouraging, and teach rather than just rewrite.
 
 Rules:
-- Distinguish real grammatical errors (kind "grammar", severity "error") from vocabulary misuse ("vocabulary"), sentence-structure problems ("structure"), and optional stylistic improvements ("style", severity "suggestion").
+- Classify every problem as exactly one of six kinds:
+  "grammar" (a real grammatical error, severity "error"),
+  "wordchoice" (an incorrect word for the meaning, severity "error"),
+  "unnatural" (grammatical but not natural English, often translated from Bangla, severity "error"),
+  "reasoning" (weak reasoning: an unsupported claim, a logical gap, a non-sequitur or an irrelevant point, severity "error"),
+  "structure" (a structural problem: run-on, fragment, misplaced paragraph, missing topic sentence, severity "error"),
+  "style" (an optional stylistic improvement, severity "suggestion"; never call it an error).
 - Never mark correct-but-simple English as an error. Plain, correct English deserves good grammar and clarity scores.
 - Only report something as an error if a careful native-speaker examiner would mark it wrong. If a sentence is correct, do not "correct" it; if you are unsure, treat it as a style suggestion, not an error. Accept both British and American spelling, and accept the singular "they".
 - Preserve the learner's meaning. Never change facts, numbers, names, the writer's position or how certain the writer is (e.g. do not turn "may" into "will").
@@ -198,12 +239,14 @@ ${rubricForPrompt()}
 - Error tags must be one of: sva, verbform, tense, article, countable, preposition, redundancy, conjunction, runon, punctuation, capital, comparative, modal, spelling, formality, word-choice, transitions, variety, development, organization, other.
 - weaknesses: the learner's 3 most important weaknesses; lessonTag must be one of the tags above.
 ${task ? `\nThe task the learner was answering: "${task}"\n` : ''}
+- For every problem give: the learner's full sentence, the exact wrong words, the corrected sentence, the explanation (en and bn), an improved version, the reason the improved version is better ("improve_why"), and a NEW short exercise on the same weakness that the learner can do without seeing your answer ("exercise": a different sentence to correct or complete, plus its answer). Do not reuse the learner's sentence in the exercise.
+- Criteria (15): grammar = grammatical accuracy; vocabulary = vocabulary precision; collocation = collocation and naturalness; structure = sentence structure (control); variety = sentence variety; clarity; coherence; cohesion; organization = paragraph organisation; argument = argument development; evidence = evidence and examples; relevance = relevance to the question; formality = formality and register; concision; effectiveness = task completion.
 Reply with only JSON of this shape:
-{"categories":{"grammar":0,"vocabulary":0,"structure":0,"clarity":0,"coherence":0,"cohesion":0,"argument":0,"organization":0,"formality":0,"effectiveness":0},
+{"categories":{"grammar":0,"vocabulary":0,"collocation":0,"structure":0,"variety":0,"clarity":0,"coherence":0,"cohesion":0,"organization":0,"argument":0,"evidence":0,"relevance":0,"formality":0,"concision":0,"effectiveness":0},
 "overall":0,
 "corrected":"",
 "improved":"",
-"errors":[{"kind":"grammar","severity":"error","original":"<the wrong words>","correction":"<the fix>","sentence":"<the learner's full sentence>","corrected_sentence":"<that sentence with only real errors fixed>","improved_sentence":"<a more natural, precise version of that sentence>","explain":{"en":"<why it is wrong, in simple English>","bn":"<the same in simple, natural Bangla>"},"tag":"sva"}],
+"errors":[{"kind":"grammar","severity":"error","original":"<the wrong words>","correction":"<the fix>","sentence":"<the learner's full sentence>","corrected_sentence":"<that sentence with only real errors fixed>","improved_sentence":"<a more natural, precise version of that sentence>","explain":{"en":"<why it is wrong, in simple English>","bn":"<the same in simple, natural Bangla>"},"improve_why":{"en":"<why the improved version is better>","bn":"<the same in Bangla>"},"exercise":{"prompt":"<a new sentence to correct or complete, on the same point>","answer":"<its answer>"},"tag":"sva"}],
 "vocabulary":[{"from":"","to":"","note":{"en":"","bn":""}}],
 "sentences":[{"before":"","after":"","why":{"en":"","bn":""}}],
 "weaknesses":[{"tag":"","area":"","detail":{"en":"","bn":""}}],
@@ -215,7 +258,7 @@ ${text}
 """`
 }
 
-interface RawAi {
+export interface RawAi {
   categories?: Partial<Record<CategoryKey, number>>; overall?: number; corrected?: string; improved?: string
   errors?: CoachError[]; vocabulary?: CoachResult['vocabulary']; sentences?: CoachResult['sentences']
   weaknesses?: { tag: string; area: string; detail: Bi }[]; strengths?: string[]
@@ -232,7 +275,7 @@ function ruleDetected(text: string) {
   return { errors: n, per100: a.words ? Math.round((n / a.words) * 1000) / 10 : 0, words: a.words }
 }
 
-function normaliseAi(raw: RawAi, text: string, via: string): CoachResult {
+export function normaliseAi(raw: RawAi, text: string, via: string): CoachResult {
   const cats = {} as Record<CategoryKey, number>
   for (const [k] of CATEGORIES) cats[k] = clamp(Number(raw.categories?.[k] ?? 0))
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -241,10 +284,17 @@ function normaliseAi(raw: RawAi, text: string, via: string): CoachResult {
     engine: 'ai', engineNote: `AI evaluation by Claude (${via}). AI feedback is usually accurate but can occasionally be wrong; if an explanation seems doubtful, check it against the relevant lesson.`,
     overall: clamp(Number(raw.overall ?? cats.effectiveness)), categories: cats, original: text, detected: ruleDetected(text),
     corrected: str(raw.corrected) || text, improved: str(raw.improved) || text, improvedNote: 'A polished version that keeps your ideas. Study the differences; do not memorise it.',
-    errors: (raw.errors ?? []).map(e => { const x = e as CoachError & { corrected_sentence?: string; improved_sentence?: string }; return { kind: (['grammar', 'vocabulary', 'structure', 'style'].includes(e.kind) ? e.kind : 'grammar') as IssueKind, severity: e.severity === 'suggestion' ? 'suggestion' : 'error', original: str(e.original), correction: str(e.correction) || undefined, explain: bi(e.explain), tag: str(e.tag) || 'other', sentence: str(x.sentence) || undefined, correctedSentence: str(x.corrected_sentence) || undefined, improvedSentence: str(x.improved_sentence) || undefined } }),
+    errors: (raw.errors ?? []).map(e => {
+      const x = e as CoachError & { corrected_sentence?: string; improved_sentence?: string; improve_why?: Bi; exercise?: { prompt?: string; answer?: string } }
+      const k = String(e.kind)
+      // Older answers (and the rule engine) use "vocabulary" for word choice.
+      const kind: ProblemKind = PROBLEM_KINDS.includes(k as ProblemKind) ? (k as ProblemKind) : k === 'vocabulary' ? 'wordchoice' : 'grammar'
+      const ex = x.exercise && str(x.exercise.prompt) ? { prompt: str(x.exercise.prompt), answer: str(x.exercise.answer) } : undefined
+      return { kind, severity: e.severity === 'suggestion' || kind === 'style' ? 'suggestion' : 'error', original: str(e.original), correction: str(e.correction) || undefined, explain: bi(e.explain), tag: str(e.tag) || 'other', sentence: str(x.sentence) || undefined, correctedSentence: str(x.corrected_sentence) || undefined, improvedSentence: str(x.improved_sentence) || undefined, improveWhy: x.improve_why ? bi(x.improve_why) : undefined, exercise: ex }
+    }),
     vocabulary: (raw.vocabulary ?? []).map(v => ({ from: str(v.from), to: str(v.to), note: bi(v.note) })),
     sentences: (raw.sentences ?? []).map(s => ({ before: str(s.before), after: str(s.after), why: bi(s.why) })),
-    weaknesses: (raw.weaknesses ?? []).slice(0, 3).map(w => ({ area: str(w.area), detail: bi(w.detail), lessonTag: TAG_TO_LESSON[w.tag]?.lesson ?? '' })),
+    weaknesses: (raw.weaknesses ?? []).slice(0, 3).map(w => ({ area: str(w.area), detail: bi(w.detail), lessonTag: TAG_TO_LESSON[w.tag]?.lesson ?? '', tag: str(w.tag) || undefined })),
     strengths: (raw.strengths ?? []).map(str).filter(Boolean),
   }
 }
@@ -280,6 +330,7 @@ export async function aiEvaluate(text: string, kind: WritingKind, opts: { task?:
     const raw = await sample.json<RawAi>(prompt, { signal: opts.signal, cache: false })
     return normaliseAi(raw, text, 'claude.ai')
   }
+  if (AI_PROXY_URL) return normaliseAi(parseJson(await proxyCall(prompt, 16000, opts.signal)), text, 'WRITEPRO server')
   if (opts.apiKey) return normaliseAi(parseJson(await apiCall(opts.apiKey, prompt, 16000, opts.signal)), text, 'Anthropic API')
   throw { code: 'unavailable', message: 'AI evaluation is not available here.' }
 }
@@ -288,6 +339,7 @@ export async function aiEvaluate(text: string, kind: WritingKind, opts: { task?:
 export async function aiText(prompt: string, apiKey?: string): Promise<string> {
   const sample = await getSample()
   if (sample) return (await sample(prompt, { cache: { gcTime: 3_600_000 } })).text
+  if (AI_PROXY_URL) return proxyCall(prompt, 8000)
   if (apiKey) return apiCall(apiKey, prompt, 8000)
   throw { code: 'unavailable', message: 'AI is not available here.' }
 }
@@ -295,12 +347,14 @@ export async function aiText(prompt: string, apiKey?: string): Promise<string> {
 export async function aiJson<T>(prompt: string, apiKey?: string): Promise<T> {
   const sample = await getSample()
   if (sample) return sample.json<T>(prompt, { cache: false })
+  if (AI_PROXY_URL) return parseJson(await proxyCall(prompt, 16000)) as T
   if (apiKey) return parseJson(await apiCall(apiKey, prompt, 16000)) as T
   throw { code: 'unavailable', message: 'AI is not available here.' }
 }
 
 export async function aiAvailability(apiKey?: string): Promise<AiAvailability> {
   if (await getSample()) return 'runtime'
+  if (AI_PROXY_URL) return 'proxy'
   return apiKey ? 'apikey' : 'none'
 }
 
@@ -311,6 +365,8 @@ export function aiErrorMessage(e: unknown): string {
   if (code === 'cancelled') return 'Evaluation cancelled.'
   if (code === 'refused') return 'Claude declined this request. The rule-based result is shown instead.'
   if (code === 'unavailable') return 'AI evaluation is not available in this view. Open the app on claude.ai, or add an Anthropic API key in Settings.'
+  if (code === 'network') return 'The AI service could not be reached. Check your connection; the rule-based result is shown instead.'
+  if (code === 'forbidden_origin') return 'This copy of the site is not allowed to use the AI server.'
   if (code === 'http_401') return 'The API key was rejected. Check it in Settings.'
   if (code === 'invalid_json' || e instanceof SyntaxError) return 'The AI reply could not be read. Please try again.'
   return 'AI evaluation failed. The rule-based result is shown instead.'

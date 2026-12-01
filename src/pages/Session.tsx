@@ -13,6 +13,8 @@ import { LabExerciseCard } from '../components/LabExerciseCard'
 import { recordEvidence } from '../engine/vocabKnowledge'
 import { CriticalReadingCard } from '../components/CriticalReadingCard'
 import { CompositionWorkspace } from '../components/CompositionWorkspace'
+import { RevisionLoop } from '../components/RevisionLoop'
+import { topWeaknesses } from '../engine/revision'
 import { ESSAY_TOPICS } from '../data/topics'
 import { criticalById } from '../data/critical'
 import { WordCard } from './Vocab'
@@ -530,8 +532,13 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
             : <SelfMarkWriting onSave={(_, score) => patch((_rr, s) => { const wk = s.program?.weekly.find(x => x.week === Math.ceil(sp.plan.day / 7)); if (wk) wk.selfScore = score })} />}
         </Section>
       )}
+      {result && topWeaknesses(result).length > 0 && (
+        <Section title="Revise it yourself (revision loop)">
+          <RevisionLoop r={result} kind={sp.plan.writing.coachKind} onDone={revised => patch((rr, s) => { const after = analyse(revised).issues.filter(i => i.severity === 'error').length; rr.writing = { ...rr.writing!, revisedText: revised, revisedErrors: after }; const b = block('feedback', planned)(rr); b.done = true; b.total = 1; b.correct = 1; logWords(s, Math.max(0, wordCount(revised) - w!.words)) })} />
+        </Section>
+      )}
       {result && clinicItems(result).length > 0 && (
-        <Section title="Sentence clinic: fix it yourself">
+        <Section title={topWeaknesses(result).length > 0 ? 'Extra practice: sentence clinic' : 'Sentence clinic: fix it yourself'}>
           <SentenceClinic r={result} onComplete={(fixed, total) => patch((rr, s) => { const b = block('feedback', planned)(rr); b.done = true; b.correct = fixed; b.total = total; rr.writing = { ...rr.writing!, revisedErrors: total - fixed }; logWords(s, 0) })} />
         </Section>
       )}

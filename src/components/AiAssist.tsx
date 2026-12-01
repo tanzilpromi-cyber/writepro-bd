@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/store'
-import { aiErrorMessage, aiText, getSample } from '../engine/coach'
+import { AI_PROXY_URL, aiErrorMessage, aiText, getSample } from '../engine/coach'
 import { Icon } from './Icon'
 
 /** Hook: whether real AI feedback is reachable in this view (runtime or API key). */
@@ -8,7 +8,7 @@ export function useAiAvailable() {
   const { state } = useStore()
   const [rt, setRt] = useState<boolean | null>(null)
   useEffect(() => { let alive = true; getSample().then(s => { if (alive) setRt(!!s) }); return () => { alive = false } }, [])
-  return { available: !!rt || !!state.apiKey, checking: rt === null && !state.apiKey, via: rt ? 'claude.ai' : state.apiKey ? 'API key' : null }
+  return { available: !!rt || !!AI_PROXY_URL || !!state.apiKey, checking: rt === null && !state.apiKey && !AI_PROXY_URL, via: rt ? 'claude.ai' : AI_PROXY_URL ? 'WRITEPRO server' : state.apiKey ? 'API key' : null }
 }
 
 /** A button that asks Claude a short teaching question and shows the answer inline. Hidden when AI is unavailable. */
