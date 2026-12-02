@@ -67,6 +67,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [gh, setGh] = useState<{ enabled: boolean; status: Ctx['gh']['status']; message: string; lastSync: string | null }>(() => ({ enabled: !!getConfig(), status: getConfig() ? 'syncing' : 'off', message: '', lastSync: localStorageGet(KEY + ':ghlast') }))
   const ghSha = useRef<string | null>(localStorageGet(KEY + ':ghsha'))
   const ghTimer = useRef<number | undefined>(undefined)
+  const ghPushRef = useRef<() => Promise<void>>(async () => {})
   const ghBusy = useRef(false)
   const ghDone = (msg = '') => { const at = new Date().toISOString(); localStorageSet(KEY + ':ghlast', at); setGh(g => ({ ...g, status: 'synced', message: msg, lastSync: at })) }
   const ghFail = (e: unknown) => setGh(g => ({ ...g, status: 'error', message: e instanceof SyncError ? e.message : 'Sync failed. It will try again.' }))
@@ -79,8 +80,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** Upload this device's copy. If another device saved first, the newer copy wins; the older
    *  copy from this device is kept as a local backup that can be restored in Settings. */
   const ghPush = useCallback(async () => {
-    const cfg = getConfig(); if (!cfg || ghBusy.current) return
-    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing' }))
+    const cfg = getConfig(); if (!cfg) return
+    // Another sync is running: try again shortly instead of dropping this upload (which left the
+    // status stuck on "Syncing…").
+    if (ghBusy.current) { window.clearTimeout(ghTimer.current); ghTimer.current = window.setTimeout(() => { ghPushRef.current() }, 1500); return }
+    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing', message: '' }))
     try {
       setSha(await ghSave(cfg, stateRef.current, stamp.current, ghSha.current, deviceName()))
       ghDone()
@@ -97,10 +101,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally { ghBusy.current = false }
   }, [])
 
+  ghPushRef.current = ghPush
+
   /** Download: the newer copy wins. Runs on open and when the app comes back into view. */
   const ghPull = useCallback(async () => {
     const cfg = getConfig(); if (!cfg || ghBusy.current) return
-    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing' }))
+    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing', message: '' }))
     let pushAfter = false
     try {
       const remote = await ghLoad(cfg)
