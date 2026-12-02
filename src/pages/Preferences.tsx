@@ -7,6 +7,8 @@ import type { Goal, SupportMode } from '../types'
 import { useL } from '../i18n'
 import { useInstall } from '../lib/pwa'
 import { buildExport, downloadText, exportFileName, inFrame, parseImport } from '../lib/exportData'
+import { clearBackup, getBackup, parseRepo } from '../lib/githubSync'
+import { migrate } from '../store/store'
 import { href } from '../router'
 
 const MODES: { m: SupportMode; title: string; en: string; bn: string }[] = [
@@ -77,6 +79,8 @@ export default function Preferences() {
         {ai.available && <p className="mt-3 text-sm"><a className="font-medium text-navy hover:underline" href={href('calibrate')}>Check the AI's accuracy (calibration)</a></p>}
         {msg && <p className="mt-2 text-sm text-good">{msg}</p>}
       </Section>
+
+      <DeviceSync />
 
       <Section title="Your data">
         <p className="text-sm text-muted">{syncStatus === 'local' ? 'Progress is saved in this browser only. Export it regularly as a backup, or to move it to another device.' : 'Progress is saved in this browser and synced privately to your claude.ai account, so it follows you across devices.'}</p>
@@ -150,6 +154,71 @@ function InstallSection() {
             <ol className="ml-5 list-decimal grid gap-1">{steps[ins.platform].map(([en, bn]) => <li key={en}>{L(en, bn)}</li>)}</ol>
           </div>
         )}
+    </Section>
+  )
+}
+
+/** Sync progress between the learner's own devices through a private GitHub repository. */
+function DeviceSync() {
+  const { gh, replace, state } = useStore()
+  const [repo, setRepo] = useState('')
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [restored, setRestored] = useState('')
+  const backup = getBackup()
+  async function connect() {
+    setErr('')
+    const r = parseRepo(repo)
+    if (!r) { setErr('Enter the repository as owner/name, for example tanzil/writepro-progress.'); return }
+    if (!token.trim()) { setErr('Paste the GitHub token.'); return }
+    setBusy(true)
+    const ok = await gh.connect({ ...r, token: token.trim(), path: 'progress.json' })
+    setBusy(false)
+    if (ok) setToken('')
+  }
+  const when = gh.lastSync ? new Date(gh.lastSync).toLocaleString() : null
+  return (
+    <Section title="Sync between your devices">
+      <p className="text-sm">Use the same progress on your phone and your computer. Your progress is saved in a private file in <b>your own GitHub repository</b>; no Claude account, subscription or server is needed.</p>
+      {inFrame() && !gh.enabled ? <p className="mt-3 rounded-md border border-warn/30 bg-warn/5 p-3 text-sm">Device sync works on the website and the installed app, not inside the claude.ai viewer (it cannot contact GitHub from here). Open the website version to set it up; inside claude.ai, progress is saved to your claude.ai account instead.</p> : gh.enabled ? (
+        <div className="mt-3 grid gap-2 text-sm" data-ghsync>
+          <p><span className={`rounded px-1.5 py-0.5 text-xs font-medium ${gh.status === 'error' ? 'bg-bad/10 text-bad' : gh.status === 'syncing' ? 'bg-warn/10 text-warn' : 'bg-good/10 text-good'}`}>{gh.status === 'error' ? 'Sync problem' : gh.status === 'syncing' ? 'Syncing…' : 'Synced'}</span>
+            {when && <span className="ml-2 text-muted">Last synced {when}</span>}</p>
+          {gh.message && <p className={gh.status === 'error' ? 'text-bad' : 'text-muted'}>{gh.message}</p>}
+          <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={() => gh.syncNow()}>Sync now</button><button className="btn-ghost" onClick={() => gh.disconnect()}>Disconnect this device</button></div>
+          <p className="text-xs text-muted">Changes upload a few seconds after you make them, and the newest progress downloads when you open the app. Use one device at a time; if both change at once, the newer version is kept and the other is saved here as a backup.</p>
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-3 text-sm">
+          <details className="rounded-md border border-line p-3" open>
+            <summary className="cursor-pointer font-medium">One-time setup (about 5 minutes)</summary>
+            <ol className="mt-2 grid list-decimal gap-1.5 pl-5">
+              <li>On github.com, create a new <b>private</b> repository, for example <code>writepro-progress</code>. Leave it empty.</li>
+              <li>Create a token at <b>github.com/settings/personal-access-tokens/new</b> (fine-grained token): Repository access → <b>Only select repositories</b> → choose that repository; Permissions → <b>Contents: Read and write</b>. Generate it and copy it.</li>
+              <li>Paste the repository and the token below, then press <b>Connect</b>.</li>
+              <li>On your other device, open the app, come to this page and connect the <b>same repository</b>. Your progress appears there.</li>
+            </ol>
+            <p className="mt-2 text-xs text-muted">The token is stored only in this browser and is never exported or sent anywhere except GitHub. Because it can open only that one repository, it cannot touch your other code.</p>
+          </details>
+          <label className="grid gap-1" htmlFor="gh-repo"><span className="font-medium">Repository</span>
+            <input id="gh-repo" className="input" placeholder="your-username/writepro-progress" value={repo} onChange={e => setRepo(e.target.value)} autoComplete="off" /></label>
+          <label className="grid gap-1" htmlFor="gh-token"><span className="font-medium">GitHub token</span>
+            <input id="gh-token" type="password" className="input" placeholder="github_pat_…" value={token} onChange={e => setToken(e.target.value)} autoComplete="off" /></label>
+          <div><button className="btn-primary" disabled={busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</button></div>
+          {(err || (gh.status === 'error' && gh.message)) && <p className="text-bad">{err || gh.message}</p>}
+        </div>
+      )}
+      {backup && (
+        <div className="mt-3 rounded-md border border-warn/30 bg-warn/5 p-3 text-sm">
+          <p>A backup of this device&apos;s progress from {new Date(backup.at).toLocaleString()} was kept when newer progress arrived from another device.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button className="btn-ghost" onClick={() => { replace(migrate({ ...backup.state, apiKey: state.apiKey })); clearBackup(); setRestored('This device\'s backup was restored and will now sync to your other device.') }}>Restore this backup</button>
+            <button className="btn-quiet" onClick={() => { clearBackup(); setRestored('Backup deleted.') }}>Delete backup</button>
+          </div>
+        </div>
+      )}
+      {restored && <p className="mt-2 text-sm text-good">{restored}</p>}
     </Section>
   )
 }

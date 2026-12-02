@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ActivityDay, UserState } from '../types'
 import { cloud } from '../lib/cloud'
+import { SyncError, deviceName, getConfig, ghLoad, ghSave, saveBackup, setConfig, type GhConfig } from '../lib/githubSync'
 
 const KEY = 'writepro-bd:v1'
 
@@ -48,6 +49,8 @@ interface Ctx {
   update: (fn: Mutator) => void
   replace: (s: UserState) => void
   syncStatus: 'local' | 'synced' | 'syncing' | 'error'
+  /** Device-to-device sync through the learner's own GitHub repository (see lib/githubSync). */
+  gh: { enabled: boolean; status: 'off' | 'syncing' | 'synced' | 'error'; message: string; lastSync: string | null; connect: (c: GhConfig) => Promise<boolean>; disconnect: () => void; syncNow: () => Promise<void> }
 }
 
 const StoreCtx = createContext<Ctx | null>(null)
@@ -57,6 +60,64 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [syncStatus, setSyncStatus] = useState<Ctx['syncStatus']>('local')
   const stamp = useRef<number>(Number(localStorageGet(KEY + ':stamp')) || 0)
   const cloudReady = useRef(false)
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  // ── GitHub device sync ──
+  const [gh, setGh] = useState<{ enabled: boolean; status: Ctx['gh']['status']; message: string; lastSync: string | null }>(() => ({ enabled: !!getConfig(), status: getConfig() ? 'syncing' : 'off', message: '', lastSync: localStorageGet(KEY + ':ghlast') }))
+  const ghSha = useRef<string | null>(localStorageGet(KEY + ':ghsha'))
+  const ghTimer = useRef<number | undefined>(undefined)
+  const ghBusy = useRef(false)
+  const ghDone = (msg = '') => { const at = new Date().toISOString(); localStorageSet(KEY + ':ghlast', at); setGh(g => ({ ...g, status: 'synced', message: msg, lastSync: at })) }
+  const ghFail = (e: unknown) => setGh(g => ({ ...g, status: 'error', message: e instanceof SyncError ? e.message : 'Sync failed. It will try again.' }))
+  const setSha = (sha: string | null) => { ghSha.current = sha; localStorageSet(KEY + ':ghsha', sha ?? '') }
+  const adopt = (remote: { state: UserState; stamp: number }) => {
+    stamp.current = remote.stamp; localStorageSet(KEY + ':stamp', String(remote.stamp))
+    setState(prev => { const next = migrate({ ...defaultState(), ...remote.state, apiKey: prev.apiKey }); writeLocal(next); return next })
+  }
+
+  /** Upload this device's copy. If another device saved first, the newer copy wins; the older
+   *  copy from this device is kept as a local backup that can be restored in Settings. */
+  const ghPush = useCallback(async () => {
+    const cfg = getConfig(); if (!cfg || ghBusy.current) return
+    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing' }))
+    try {
+      setSha(await ghSave(cfg, stateRef.current, stamp.current, ghSha.current, deviceName()))
+      ghDone()
+    } catch (e) {
+      if (e instanceof SyncError && e.code === 'conflict') {
+        try {
+          const remote = await ghLoad(cfg)
+          if (remote && remote.stamp > stamp.current) {
+            saveBackup(stateRef.current); setSha(remote.sha); adopt(remote)
+            ghDone(`Newer progress from your ${remote.device ?? 'other device'} was loaded. This device's version was kept as a backup (Settings → Restore).`)
+          } else { setSha(remote?.sha ?? null); setSha(await ghSave(cfg, stateRef.current, stamp.current, remote?.sha ?? null, deviceName())); ghDone() }
+        } catch (e2) { ghFail(e2) }
+      } else ghFail(e)
+    } finally { ghBusy.current = false }
+  }, [])
+
+  /** Download: the newer copy wins. Runs on open and when the app comes back into view. */
+  const ghPull = useCallback(async () => {
+    const cfg = getConfig(); if (!cfg || ghBusy.current) return
+    ghBusy.current = true; setGh(g => ({ ...g, status: 'syncing' }))
+    let pushAfter = false
+    try {
+      const remote = await ghLoad(cfg)
+      if (!remote) pushAfter = true
+      else if (remote.stamp > stamp.current) { setSha(remote.sha); adopt(remote); ghDone(`Loaded progress saved on your ${remote.device ?? 'other device'}.`) }
+      else { setSha(remote.sha); if (remote.stamp < stamp.current) pushAfter = true; else ghDone() }
+    } catch (e) { ghFail(e) } finally { ghBusy.current = false }
+    if (pushAfter) await ghPush()
+  }, [ghPush])
+
+  useEffect(() => {
+    if (getConfig()) ghPull()
+    // Registered even when sync is off, so a device connected later also pulls when it comes back into view.
+    const onVis = () => { if (document.visibilityState === 'visible' && getConfig()) ghPull() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [ghPull])
 
   // Pull the cloud copy once (when running as a published artifact).
   useEffect(() => {
@@ -80,13 +141,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     writeLocal(s)
     stamp.current = Date.now()
     localStorageSet(KEY + ':stamp', String(stamp.current))
+    if (getConfig()) { window.clearTimeout(ghTimer.current); ghTimer.current = window.setTimeout(() => { ghPush() }, 4000) }
     if (!cloudReady.current) return
     window.clearTimeout(timer.current)
     setSyncStatus('syncing')
     timer.current = window.setTimeout(() => {
       cloud.save(s, stamp.current).then(() => setSyncStatus('synced')).catch(() => setSyncStatus('error'))
     }, 2500)
-  }, [])
+  }, [ghPush])
 
   const update = useCallback((fn: Mutator) => {
     setState(prev => {
@@ -107,7 +169,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     root.lang = state.uiLang === 'bn' ? 'bn' : 'en'
   }, [state.theme, state.uiLang])
 
-  const value = useMemo(() => ({ state, update, replace, syncStatus }), [state, update, replace, syncStatus])
+  const connect = useCallback(async (c: GhConfig) => {
+    setConfig(c); setSha(null); setGh(g => ({ ...g, enabled: true, status: 'syncing', message: '' }))
+    let remote: Awaited<ReturnType<typeof ghLoad>>
+    try { remote = await ghLoad(c) } catch (e) { setConfig(null); setGh(g => ({ ...g, enabled: false, status: 'error', message: e instanceof SyncError ? e.message : 'Could not connect.' })); return false }
+    if (!remote) { await ghPush(); return true }
+    // Connecting a device to a repository that already holds progress: that progress is loaded,
+    // even if this device's (often brand-new) copy has a later timestamp. Anything this device had
+    // is kept as a backup that can be restored in Settings.
+    const cur = stateRef.current
+    if (cur.activity.length || cur.program || cur.docs.length || cur.feedback.length) saveBackup(cur)
+    setSha(remote.sha); adopt(remote)
+    ghDone(`Connected. Loaded your progress saved on your ${remote.device ?? 'other device'}.`)
+    return true
+  }, [ghPush])
+  const disconnect = useCallback(() => { setConfig(null); setSha(null); window.clearTimeout(ghTimer.current); setGh({ enabled: false, status: 'off', message: '', lastSync: null }) }, [])
+  const ghValue = useMemo(() => ({ ...gh, connect, disconnect, syncNow: ghPull }), [gh, connect, disconnect, ghPull])
+
+  const value = useMemo(() => ({ state, update, replace, syncStatus, gh: ghValue }), [state, update, replace, syncStatus, ghValue])
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
 }
 

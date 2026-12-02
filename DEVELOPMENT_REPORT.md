@@ -301,3 +301,10 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - new checker rules lift bank detection from 27 to 68 of 95 and held-out recall from 80% to 90%, with 0 false positives across 755 correct texts.
 
   Tests: 126 unit/content tests and 17 browser suites.
+- **Device sync:** `docs/DEVICE_SYNC.md`. Summary:
+  - progress syncs between the learner's own devices through a private file in their own GitHub repository, with no server, login system or Claude subscription;
+  - the newer copy wins, and the other is kept as a restorable backup;
+  - connecting a second device loads the existing progress instead of overwriting it;
+  - the token stays in the browser and is never exported.
+
+  Tests: 133 unit/content tests and 18 browser suites, including a two-device sync test.

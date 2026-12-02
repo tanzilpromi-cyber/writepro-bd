@@ -24,6 +24,7 @@ An English writing coach for Bangladeshi candidates preparing for the **BCS**, *
   - 48 benchmark scripts (8 task types × 6 levels);
   - a printable learner report;
   - export and import of progress.
+- **Device sync without a login:** phone and computer share one progress record through a private file in your own GitHub repository. See `docs/DEVICE_SYNC.md`.
 - **Accessibility and offline use:** WCAG 2.1 A/AA audited, installable as an app (PWA), works offline.
 
 All passages, questions and model answers are original practice material, not past examination questions. The benchmark scripts and model answers are labelled as written by the course author and not yet reviewed by a teacher.

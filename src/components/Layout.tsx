@@ -53,7 +53,7 @@ function LangToggle() {
 
 export function Layout({ page, children }: { page: Page; children: ReactNode }) {
   const t = useT()
-  const { state, syncStatus } = useStore()
+  const { state, syncStatus, gh } = useStore()
   const [drawer, setDrawer] = useState(false)
   const st = streak(state)
 
@@ -78,7 +78,7 @@ export function Layout({ page, children }: { page: Page; children: ReactNode }) 
         <div className="mb-6 px-2"><Brand /></div>
         <div className="min-h-0 flex-1 overflow-y-auto">{navList()}</div>
         <div className="mt-4 border-t border-line px-2 pt-3 text-[11px] text-faint">
-          {syncStatus === 'local' ? 'Progress saved on this device' : syncStatus === 'error' ? 'Cloud sync failed; saved on this device' : syncStatus === 'syncing' ? 'Saving to your account…' : 'Progress synced to your account'}
+          {gh.enabled ? (gh.status === 'error' ? 'Device sync problem: see Settings' : gh.status === 'syncing' ? 'Syncing with your devices…' : 'Synced with your devices') : syncStatus === 'local' ? 'Progress saved on this device' : syncStatus === 'error' ? 'Cloud sync failed; saved on this device' : syncStatus === 'syncing' ? 'Saving to your account…' : 'Progress synced to your account'}
         </div>
       </aside>
 
