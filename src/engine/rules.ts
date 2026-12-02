@@ -69,6 +69,59 @@ const baseToPast: Record<string, string> = { go: 'went', come: 'came', see: 'saw
 const pastOnlyToBase: Record<string, string> = { went: 'go', came: 'come', saw: 'see', took: 'take', gave: 'give', wrote: 'write', ate: 'eat', knew: 'know', began: 'begin', spoke: 'speak', did: 'do' }
 const AUX = '(?:is|are|was|were|has|have|had|will|would|can|could|should|must|may|might|does|do|did)'
 
+const BE_BEFORE = /\b(am|is|are|was|were|be|been|being)\s+$/i
+const COMPARATIVES = 'taller|bigger|smaller|wider|longer|shorter|higher|lower|cheaper|faster|stronger|richer|poorer|easier|better|worse|larger|older|younger|cleverer|greater|harder|happier|busier|safer|nearer|heavier|deeper'
+const PARTICIPLE: Record<string, string> = { build: 'built', write: 'written', wrote: 'written', took: 'taken', gave: 'given', ate: 'eaten', did: 'done', saw: 'seen', began: 'begun', broke: 'broken', chose: 'chosen', drove: 'driven', spoke: 'spoken', stole: 'stolen', bring: 'brought', buy: 'bought', catch: 'caught', teach: 'taught', sell: 'sold', send: 'sent', make: 'made', give: 'given', take: 'taken', hold: 'held', find: 'found' }
+// A wrong sentence quoted as a teaching example ("… have risen" → has risen) is not the writer's error.
+const quotedExample = (m: RegExpExecArray, text: string) => { const after = text.slice(m.index + m[0].length, m.index + m[0].length + 160); const q = after.indexOf('"'); return q >= 0 && /^"\s*(→|->)/.test(after.slice(q)) && !after.slice(0, q).includes('\n') }
+const P = (tag: string, kind: IssueKind, re: RegExp, fix: (m: RegExpExecArray) => string, en: string, bn: string, skip?: Rule['skip']): Rule => ({ tag, kind, severity: 'error', re, fix, explain: () => ({ en, bn }), skip: (m, text) => quotedExample(m, text) || (skip ? skip(m, text) : false) })
+const PACK_RULES: Rule[] = [
+  P('sva', 'grammar', /\bthere (is|was) (many|several|few|various|numerous|two|three|four|five|some reasons|many reasons)\b/gi, m => `there ${m[1].toLowerCase() === 'is' ? 'are' : 'were'} ${m[2]}`, 'Use "there are / there were" before a plural noun.', 'বহুবচন noun-এর আগে "there are/were"।'),
+  P('sva', 'grammar', /\bthe number of (\w+) (have|are|were)\b/gi, m => `the number of ${m[1]} ${({ have: 'has', are: 'is', were: 'was' } as Record<string, string>)[m[2].toLowerCase()]}`, '"The number of…" takes a singular verb. ("A number of…" takes a plural verb.)', '"the number of"-এর সঙ্গে একবচন verb।'),
+  P('sva', 'grammar', /\b(mathematics|economics|physics|statistics|politics as a subject|news) (are|were|have)\b/gi, m => `${m[1]} ${({ are: 'is', were: 'was', have: 'has' } as Record<string, string>)[m[2].toLowerCase()]}`, 'Subjects ending in -ics, and "news", take a singular verb.', '-ics দিয়ে শেষ বিষয় ও "news" একবচন verb নেয়।'),
+  P('preposition', 'grammar', /\b(good|bad|weak|poor|excellent|strong) in (English|Bangla|mathematics|maths|math|science|physics|chemistry|history|accounting|sports)\b/gi, m => `${m[1]} at ${m[2]}`, 'We are good (or bad) AT a subject or skill.', 'বিষয় বা দক্ষতায় ভালো/খারাপ বোঝাতে "at"।'),
+  P('preposition', 'grammar', /\b(reach|reached|reaches|reaching) to (?=the |a |an |his |her |our |their |my |home|school|office|[A-Z])/g, m => `${m[1]} `, '"Reach" takes a direct object: "reach the station".', '"reach"-এর পরে "to" বসে না।'),
+  P('preposition', 'grammar', /\b(married|engaged) with\b/gi, m => `${m[1]} to`, 'We are married (or engaged) TO someone.', '"married to"।'),
+  P('preposition', 'grammar', /\bon (\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.|o'clock))/gi, m => `at ${m[1]}`, 'Clock times take "at".', 'ঘড়ির সময়ের আগে "at"।'),
+  P('preposition', 'grammar', /\b(enter|entered|enters|entering) into (the |a |his |her |our |their |my )(room|house|office|building|class|classroom|hall|shop|bank|station)\b/gi, m => `${m[1]} ${m[2]}${m[3]}`, 'We enter a place without "into". ("Enter into an agreement" is correct.)', 'স্থানে প্রবেশ বোঝাতে "enter"-এর পরে "into" নয়।'),
+  P('preposition', 'grammar', /\bcomply to\b/gi, () => 'comply with', '"Comply with" a rule or law.', '"comply with"।'),
+  P('comparative', 'grammar', /\b(senior|junior|superior|inferior|prior) than\b/gi, m => `${m[1]} to`, 'These Latin comparatives take "to", not "than".', 'এগুলোর পরে "than" নয়, "to"।'),
+  P('comparative', 'grammar', new RegExp(`\\bmore (${COMPARATIVES})\\b`, 'gi'), m => m[1], 'Do not combine "more" with an -er comparative.', '"more" ও -er একসঙ্গে নয়।'),
+  P('tense', 'grammar', /\bif it will\b/gi, () => 'if it', 'In the if-clause of a first conditional, use the present: "If it rains…".', 'first conditional-এর if-clause-এ present: "If it rains"।'),
+  P('tense', 'grammar', /\b(have|has) (\w+(?:ed|en|ght|wn|ne|t)) [^.!?]{0,40}?\b(yesterday|last (?:week|month|year|night)|\w+ (?:days?|weeks?|months?|years?) ago)\b/gi, m => m[0], 'A finished past time (yesterday, last week, …ago) needs the simple past, not the present perfect.', 'নির্দিষ্ট অতীত সময়ে (yesterday, last week, ago) simple past।',
+    (m, text) => /\bsince\b/i.test(m[0]) || /\bsince\s*$/i.test(text.slice(Math.max(0, m.index - 10), m.index))),
+  P('verbform', 'grammar', new RegExp(`\\b(was|were|is|are|been|being) (${Object.keys(PARTICIPLE).join('|')})\\b`, 'gi'), m => `${m[1]} ${PARTICIPLE[m[2].toLowerCase()]}`, 'The passive needs the past participle (built, written, taken).', 'passive-এ past participle (V3) লাগে।',
+    (m, text) => /^(make|give|take|find|hold|send|sell|buy|bring|catch|teach)$/i.test(m[2]) && /^\s+(to|of)\b/i.test(text.slice(m.index + m[0].length))),
+  P('gerund', 'grammar', /\b(suggest|suggested|suggests|avoid|avoided|avoids|enjoy|enjoyed|enjoys|finish|finished|finishes|deny|denied|denies|mind|minded) to ([a-z]+)\b/gi, m => `${m[1]} ${m[2].endsWith('e') && !m[2].endsWith('ee') ? m[2].slice(0, -1) : m[2]}ing`, 'These verbs take the -ing form: "suggest visiting", "avoid answering".', 'এই verb-গুলোর পরে -ing বসে।',
+    m => NOT_VERB.test(m[2]) || /^(me|him|her|us|them|everyone)$/i.test(m[2])),
+  P('countable', 'grammar', /\bless (people|students|friends|books|cars|jobs|children|workers|teachers|members|items|cases|accidents|mistakes|errors|vehicles|customers)\b/gi, m => `fewer ${m[1]}`, 'Use "fewer" with plural countable nouns, "less" with uncountable nouns.', 'গণনীয় বহুবচনের সঙ্গে "fewer"।'),
+  P('countable', 'grammar', /\bone of (my|his|her|our|their|these|those) (friend|reason|student|problem|teacher|member|country|city|cause|brother|sister|colleague|neighbour|neighbor)\b(?!s)/gi, m => `one of ${m[1]} ${m[2]}s`, '"One of…" is followed by a plural noun: "one of my friends".', '"one of"-এর পরে বহুবচন noun।'),
+  P('conjunction', 'grammar', /(?:^|(?<=[.!?]\s))Because\b([^.!?;,]{3,100}),\s*so\b/g, m => `Because${m[1]},`, 'Use "because" or "so", not both in one sentence.', '"because" ও "so" একসঙ্গে নয়।'),
+  P('conjunction', 'grammar', /\bno sooner\b([^.!?]{3,100}?)\bwhen\b/gi, m => `no sooner${m[1]}than`, '"No sooner… than" (not "when").', '"no sooner… than"।'),
+  P('conjunction', 'grammar', /\b(hardly|scarcely) had\b([^.!?]{3,100}?)\bthan\b/gi, m => `${m[1]} had${m[2]}when`, '"Hardly/Scarcely… when" (not "than").', '"hardly… when"।'),
+  P('redundancy', 'style', /\b(returned|returns|returning) back\b/gi, m => m[1], '"Return" already means "go back".', '"return" মানেই ফিরে আসা।'),
+  P('redundancy', 'style', /\b(repeat|repeated|repeats|repeating) (it|this|that|them) again\b/gi, m => `${m[1]} ${m[2]}`, '"Repeat" already means "do or say again".', '"repeat" মানেই আবার করা বা বলা।'),
+  P('redundancy', 'style', /\b(very|more|most|quite|so) unique\b/gi, () => 'unique', '"Unique" means "the only one", so it cannot be graded.', '"unique"-এর আগে very/more বসে না।'),
+  P('redundancy', 'style', /\breason (is|was) because\b/gi, m => `reason ${m[1]} that`, 'Say "the reason is that…" ("because" repeats the idea of "reason").', '"the reason is that…"।'),
+  P('pronoun', 'grammar', /\bbetween you and I\b/gi, () => 'between you and me', 'After a preposition, use the object pronoun: "between you and me".', 'preposition-এর পরে object pronoun: "me"।'),
+  P('pronoun', 'grammar', /(?:^|(?<=[.!?]\s))Me and (my|his|her|our|their) (\w+)/g, m => `${m[1][0].toUpperCase() + m[1].slice(1)} ${m[2]} and I`, 'As a subject, use "I", and put it last: "My brother and I".', 'subject হিসেবে "I", এবং শেষে।'),
+  P('pronoun', 'grammar', /\bit's (own|policy|policies|role|members|value|name|staff|budget|decision|capital|economy|population|history|employees|customers|goals?|citizens)\b/gi, m => `its ${m[1]}`, '"Its" is the possessive; "it\'s" means "it is".', '"its" অধিকারবাচক; "it\'s" = it is।'),
+  P('word-form', 'grammar', /\bthe (develop|improve|achieve|employ|manage|establish|announce|govern|able|important|confident) of\b/gi, m => `the ${({ develop: 'development', improve: 'improvement', achieve: 'achievement', employ: 'employment', manage: 'management', establish: 'establishment', announce: 'announcement', govern: 'government', able: 'ability', important: 'importance', confident: 'confidence' } as Record<string, string>)[m[1].toLowerCase()]} of`, 'After "the", a noun is needed: "the development of".', '"the"-এর পরে noun লাগে।'),
+  P('word-form', 'grammar', /\bvery (confidence|importance|patience|independence|difference|intelligence)\b/gi, m => `very ${({ confidence: 'confident', importance: 'important', patience: 'patient', independence: 'independent', difference: 'different', intelligence: 'intelligent' } as Record<string, string>)[m[1].toLowerCase()]}`, 'After "very", use an adjective: "very confident".', '"very"-এর পরে adjective।'),
+  P('collocation', 'vocabulary', /\b(do|does|did|doing|done) (a |the |many |some |more )?(mistakes?|decisions?|progress|efforts?)\b/gi, m => `${({ do: 'make', does: 'makes', did: 'made', doing: 'making', done: 'made' } as Record<string, string>)[m[1].toLowerCase()]} ${m[2] ?? ''}${m[3]}`, 'We MAKE a mistake, a decision, progress and an effort.', 'mistake, decision, progress, effort-এর সঙ্গে "make"।'),
+  P('collocation', 'vocabulary', /\b(do|does|did|doing) (the |some |necessary |the necessary |urgent )?(steps|measures)\b/gi, m => `${({ do: 'take', does: 'takes', did: 'took', doing: 'taking' } as Record<string, string>)[m[1].toLowerCase()]} ${m[2] ?? ''}${m[3]}`, 'We TAKE steps or measures.', 'steps/measures-এর সঙ্গে "take"।'),
+  P('collocation', 'vocabulary', /\b(give|gives|gave|giving|given) (more |much |special |great )?importance on\b/gi, m => `${m[1]} ${m[2] ?? ''}importance to`, '"Give importance to" (or "attach importance to").', '"give importance to"।'),
+  P('collocation', 'vocabulary', /\bstrong rain\b/gi, () => 'heavy rain', 'The natural collocation is "heavy rain".', 'স্বাভাবিক collocation: "heavy rain"।'),
+  P('word-choice', 'vocabulary', /\b(told) that\b/gi, () => 'said that', '"Tell" needs a person ("told me that"); otherwise use "say that".', '"tell"-এর পরে ব্যক্তি লাগে; নইলে "say that"।', (m, text) => BE_BEFORE.test(text.slice(Math.max(0, m.index - 12), m.index))),
+  P('word-choice', 'vocabulary', /\bborrow (me|him|her|us|them)\b/gi, m => `lend ${m[1]}`, '"Lend" = give for a time; "borrow" = take for a time.', '"lend" = ধার দেওয়া; "borrow" = ধার নেওয়া।'),
+  P('word-choice', 'vocabulary', /\bred hand\b/gi, () => 'red-handed', 'The idiom is "caught red-handed".', 'idiom: "red-handed"।'),
+  P('word-choice', 'vocabulary', /\bcousin (brother|sister)\b/gi, () => 'cousin', '"Cousin" already means a male or female cousin.', '"cousin" ছেলে ও মেয়ে উভয়কেই বোঝায়।'),
+  P('speech', 'grammar', /\basked (me|him|her|them|us) (where|what|why|when|how) (was|were|is|are|did|do|does) (I|he|she|they|we|you|it)\b/gi, m => `asked ${m[1]} ${m[2]} ${m[4]} ${m[3]}`, 'In a reported question, the subject comes before the verb.', 'reported প্রশ্নে subject verb-এর আগে বসে।'),
+  P('speech', 'grammar', /\bsaid (me|him|us|them)\b/gi, m => `told ${m[1]}`, '"Tell someone" or "say to someone"; not "say someone".', '"tell" + ব্যক্তি, অথবা "say to" + ব্যক্তি।'),
+  P('question', 'grammar', /(?:^|(?<=[.!?]\s))(Why|What|Where|When|How) (you|he|she|they|we|I) (are|is|am|was|were)\b(?=[^.!?]*\?)/g, m => `${m[1]} ${m[3]} ${m[2]}`, 'In a direct question, the verb comes before the subject: "Why are you late?"', 'প্রশ্নে verb subject-এর আগে বসে।'),
+  P('question', 'grammar', /\b(you|they|we) (are|were) ([^.?!,]{1,60}), isn't it\?/gi, m => `${m[1]} ${m[2]} ${m[3]}, ${m[2] === 'are' ? "aren't" : "weren't"} ${m[1].toLowerCase()}?`, 'A question tag repeats the auxiliary and the subject: "You are coming, aren\'t you?"', 'question tag-এ auxiliary ও subject আবার বসে।'),
+]
+
 // M10: a plural noun straight after a preposition is the object of the preposition, not the subject
 // ("The effect of these policies on children depends…", "The number of students has…").
 const AFTER_PREP = /\b(of|on|for|to|with|by|from|in|among|about|between|than|at|into|over|under|against|without|like)\s+$/i
@@ -408,6 +461,9 @@ const RULES: Rule[] = [
       // M10: the adverb interrupts one clause ("it is not, however, unrealistic") or is followed by a
       // subordinate clause ("These benefits are limited, however, because …"): not a comma splice.
       if (/\b(is|are|was|were|be|been|being|not|very|so|too|more|less|also)\s*$/i.test(before)) return true
+      // A short opening phrase with no verb ("Two decades later, however, …") is not a clause.
+      const bw = before.trim().split(/\s+/).filter(Boolean)
+      if (bw.length <= 4 && !/\b(is|are|was|were|am|has|have|had|will|would|can|could|should|must|may|might|do|does|did|\w+ed)\b/i.test(before)) return true
       if (/^(because|since|although|though|when|if|unless|while|whereas|as|that|which|who|whose|so|in|on|at|for|with|by|to|from)$/.test(after)) return true
       return before.trim().split(/\s+/).filter(Boolean).length <= 2 || /ed$/.test(after) || /^(is|are|was|were|has|have|had|can|could|will|would|may|might|must|should|shall|does|do|did|remains?|seems?|appears?|depends?|requires?|varies|vary|differs?)$/.test(after)
     },
@@ -494,6 +550,10 @@ const RULES: Rule[] = [
     re: new RegExp(`\\b${from}\\b`, 'gi'),
     explain: m => ({ en: `"${m[0]}" is correct but inflated here; a common word is clearer and examiners reward precision, not rarity. Suggested: ${to}.`, bn: `"${m[0]}" ভুল নয়, তবে এখানে অপ্রয়োজনীয়ভাবে কঠিন; সহজ শব্দ বেশি স্পষ্ট। পরীক্ষক দুর্লভ শব্দ নয়, নির্ভুলতাকে মূল্য দেন। বিকল্প: ${to}।` }),
   })),
+  // ── Practice Pack 1: common errors from the error-correction bank. Narrow fixed patterns only,
+  // so that correct sentences are not flagged (checked against every correct sample in the tests).
+  ...PACK_RULES,
+
 ]
 
 // ───────────── Text features ─────────────

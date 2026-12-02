@@ -1,3 +1,4 @@
+import { PRECIS_MORE, WORDS_MORE } from './practicePack'
 import type { LabItem, LevelNum, PrecisPassage, TranslationItem } from '../types'
 
 let t = 0
@@ -113,6 +114,8 @@ export const PRECIS_PASSAGES: PrecisPassage[] = [
     model: 'Mobile financial services have given Bangladesh\'s poor easy access to payments, overcoming barriers that kept them out of banks. However, most accounts are used only for transfers, and growing fraud, especially against less literate users, threatens trust. Regulators must therefore push providers to offer affordable savings, credit and insurance while protecting consumers through education, stronger verification and fair dispute resolution. Otherwise, digital finance will offer convenience but not a real escape from poverty.',
     notes: { en: 'This passage tests balance: the précis must keep both the achievement and the two problems (narrow services, fraud) and the dual solution. The closing metaphor ("convenient pipe") is paraphrased, not copied.', bn: 'সাফল্য, দুটি সমস্যা ও দ্বিমুখী সমাধান সবই রাখতে হবে; শেষের রূপকটি নিজের ভাষায় লেখা হয়েছে।' },
   },
+  // Practice Pack 1
+  ...PRECIS_MORE,
 ]
 
 /** IBA-style "Sentence making with given words". */
@@ -129,4 +132,6 @@ export const SENTENCE_MAKING: { word: string; hint: string; model: string }[] = 
   { word: 'resilient', hint: 'adjective: able to recover quickly', model: 'Coastal communities have become more resilient thanks to early-warning systems.' },
   { word: 'curb', hint: 'verb: restrain or limit', model: 'The central bank raised interest rates to curb inflation.' },
   { word: 'paradox', hint: 'noun: a seemingly contradictory situation', model: 'It is a paradox that a country rich in rivers suffers from water shortages in the dry season.' },
+  // Practice Pack 1
+  ...WORDS_MORE,
 ]

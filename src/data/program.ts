@@ -1,3 +1,4 @@
+import { BN_EN_MORE } from './practicePack'
 // Content banks used by the 365-day curriculum generator. All original.
 
 /** Months 1–2: concrete, familiar themes for sentence-level writing. */
@@ -88,6 +89,8 @@ export const BN_PASSAGES: { bn: string; en: string; level: number }[] = [
   { level: 5, bn: 'মেগা প্রকল্পগুলো যোগাযোগ ব্যবস্থায় বৈপ্লবিক পরিবর্তন এনেছে। তবে এসব প্রকল্পের ব্যয় ও ঋণের বোঝা নিয়ে প্রশ্ন উঠছে।', en: 'Mega projects have brought revolutionary changes to the communication system. However, questions are being raised about their costs and the burden of debt.' },
   { level: 6, bn: 'গণতন্ত্রকে টেকসই করতে হলে শক্তিশালী ও স্বাধীন প্রতিষ্ঠান অপরিহার্য। নির্বাচন কমিশন, বিচার বিভাগ ও গণমাধ্যম স্বাধীনভাবে কাজ করতে না পারলে জনগণের আস্থা কমে যায়।', en: 'Strong and independent institutions are essential for sustaining democracy. If the election commission, the judiciary and the media cannot work independently, public trust declines.' },
   { level: 6, bn: 'চতুর্থ শিল্পবিপ্লব কর্মসংস্থানের ধরন বদলে দিচ্ছে। এই পরিবর্তনের সুফল পেতে হলে শিক্ষাব্যবস্থাকে প্রযুক্তিনির্ভর ও দক্ষতাভিত্তিক করে গড়ে তুলতে হবে।', en: 'The Fourth Industrial Revolution is changing the nature of employment. To benefit from this change, the education system must become technology-based and skills-oriented.' },
+  // Practice Pack 1
+  ...BN_EN_MORE,
 ]
 
 /** Months 9–10: professional writing scenarios. */

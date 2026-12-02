@@ -415,7 +415,7 @@ function DrillRunner({ id }: { id: string }) {
                 )}
               </Section>
               {d.rubric !== 'bcs-translation-eb' && <Section title="Sentence clinic: fix your errors yourself"><SentenceClinic r={res.rule} /></Section>}
-              {item.model && <Section title="Model answer"><ModelNote /><p className="whitespace-pre-wrap font-display">{item.model}</p></Section>}
+              {item.model && <Section title="Model answer"><ModelNote /><p className={`whitespace-pre-wrap ${d.rubric === 'bcs-translation-eb' ? 'bn' : 'font-display'}`} lang={d.rubric === 'bcs-translation-eb' ? 'bn' : 'en'}>{item.model}</p></Section>}
               <div><button className="btn-primary" onClick={() => { setStarted(false); setText(''); setRes(null); setSelfMarks([]); setSelfSaved(false); setLeft(d.minutes * 60) }}>New drill (different task)</button></div>
             </div>
           )}

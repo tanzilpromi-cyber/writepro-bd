@@ -8,6 +8,7 @@ import type { CoachResult } from './coach'
 import { analyse } from './rules'
 import { reviewCard } from './learning'
 import { ALL_LESSONS } from '../data'
+import { ERROR_BANK } from '../data/practicePack'
 import { today } from '../store/store'
 
 export interface Weakness { tag: string; area: string }
@@ -41,7 +42,7 @@ const ALIAS: Record<string, string[]> = { spelling: ['proofread', 'capital'], 'w
 let _bank: Question[] | null = null
 /** Step 7: an answer-keyed practice item (multiple choice or correction) on the same weakness. */
 export function transferExercise(tag: string, salt = 0): Question | undefined {
-  _bank ??= ALL_LESSONS.flatMap(l => [...l.guided, ...l.test]).filter(q => q.kind === 'mcq' || (q.kind === 'fix' && q.accept.length > 0))
+  _bank ??= [...ALL_LESSONS.flatMap(l => [...l.guided, ...l.test]), ...ERROR_BANK].filter(q => q.kind === 'mcq' || (q.kind === 'fix' && q.accept.length > 0))
   const tags = ALIAS[tag] ?? [tag]
   const xs = _bank.filter(q => q.tag && tags.includes(q.tag))
   return xs.length ? xs[(salt + xs.length) % xs.length] : undefined

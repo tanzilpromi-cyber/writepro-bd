@@ -294,3 +294,10 @@ The AI coach could not be tested here (no runtime or API key in the build contai
   - `docs/AI_ACCESS.md` answers the free-API question.
 
   Tests: 119 unit/content tests and 16 browser suites.
+- **Practice Pack 1:** `docs/PRACTICE_PACK_1.md`. Summary:
+  - 25 more Bangla→English passages (40 in total) and 15 English→Bangla passages with model Bangla (that drill previously had no model);
+  - 48 more sentence-making words (60 in total) and 6 more précis passages (11 in total);
+  - a 95-item common-errors bank used by the Grammar Lab, the revision loop and weakness reviews;
+  - new checker rules lift bank detection from 27 to 68 of 95 and held-out recall from 80% to 90%, with 0 false positives across 755 correct texts.
+
+  Tests: 126 unit/content tests and 17 browser suites.

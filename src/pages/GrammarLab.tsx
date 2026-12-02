@@ -8,6 +8,7 @@ import { ModuleBlock } from './LearningPath'
 import { ALL_LESSONS, MODULES } from '../data'
 import { lessonForTag } from '../engine/coach'
 import type { Question } from '../types'
+import { ERROR_BANK } from '../data/practicePack'
 
 const TAG_NAMES: Record<string, string> = {
   sva: 'Subject–verb agreement', tense: 'Tenses', verbform: 'Verb forms', article: 'Articles', preposition: 'Prepositions', conjunction: 'Conjunctions',
@@ -15,7 +16,7 @@ const TAG_NAMES: Record<string, string> = {
   conditional: 'Conditionals', relative: 'Relative clauses', participle: 'Participial phrases', parallel: 'Parallel structure', transform: 'Transformation',
   comparative: 'Comparatives', modal: 'Modals', gerund: 'Gerunds & infinitives', pronoun: 'Pronouns', speech: 'Reported speech', svo: 'Word order',
   clause: 'Clauses', redundancy: 'Redundancy', 'word-choice': 'Word choice', formality: 'Formal tone', spelling: 'Spelling', capital: 'Capitalisation',
-  partsofspeech: 'Parts of speech', question: 'Questions & negatives', plural: 'Singular & plural', determiner: 'Determiners', adjadv: 'Adjectives & adverbs', adverbial: 'Adverbial clauses', appositive: 'Appositives', combining: 'Sentence combining', thereis: 'There is / there are', nounclause: 'Noun clauses',
+  partsofspeech: 'Parts of speech', 'word-form': 'Word forms', collocation: 'Collocations', question: 'Questions & negatives', plural: 'Singular & plural', determiner: 'Determiners', adjadv: 'Adjectives & adverbs', adverbial: 'Adverbial clauses', appositive: 'Appositives', combining: 'Sentence combining', thereis: 'There is / there are', nounclause: 'Noun clauses',
 }
 
 function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
@@ -23,7 +24,7 @@ function shuffle<T>(a: T[]) { const b = [...a]; for (let i = b.length - 1; i > 0
 export default function GrammarLab() {
   const t = useT()
   const { state } = useStore()
-  const pool = useMemo(() => ALL_LESSONS.filter(l => l.moduleId === 'm1' || l.moduleId === 'm2').flatMap(l => [...l.guided, ...l.test]), [])
+  const pool = useMemo(() => [...ALL_LESSONS.filter(l => l.moduleId === 'm1' || l.moduleId === 'm2').flatMap(l => [...l.guided, ...l.test]), ...ERROR_BANK], [])
   const tags = useMemo(() => [...new Set(pool.map(q => q.tag).filter(Boolean))] as string[], [pool])
   const [focus, setFocus] = useState<string>('mine')
   const [drill, setDrill] = useState<Question[] | null>(null)
@@ -73,7 +74,7 @@ export default function GrammarLab() {
             {drill && <span className="text-sm tnum text-muted">{score.ok}/{score.n} correct</span>}
           </div>
           {drill ? <div className="mt-4 grid gap-3">{drill.map((q, i) => <QuestionCard key={`${round}-${q.id}`} q={q} index={i} compact onResult={ok => setScore(s => ({ n: s.n + 1, ok: s.ok + (ok ? 1 : 0) }))} />)}</div>
-            : <p className="mt-4 text-sm text-muted">Questions come from the Module 1 and 2 banks. "My weakest areas" uses your mistake history.</p>}
+            : <p className="mt-4 text-sm text-muted">Questions come from the Module 1 and 2 banks and the common-errors bank ({ERROR_BANK.length} corrections). "My weakest areas" uses your mistake history.</p>}
         </Section>
       </div>
 
