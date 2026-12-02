@@ -241,7 +241,7 @@ function Report({ month }: { month: number }) {
   // Results saved before M1-R have no writingBasis; their rule-engine writing figures were estimates.
   const legacy = !r.writingBasis && r.engine === 'rule'
   const basis = r.writingBasis ?? (r.engine === 'ai' ? 'ai' : 'pending')
-  const basisLabel = legacy ? 'writing: estimate from an earlier version (not a reliable score)' : basis === 'ai' ? 'writing marked by Claude' : basis === 'self' ? 'writing self-assessed' : 'writing not marked yet'
+  const basisLabel = legacy ? 'writing: estimate from an earlier version (not a reliable score)' : basis === 'ai' ? 'writing marked by AI' : basis === 'self' ? 'writing self-assessed' : 'writing not marked yet'
   const wNum = (v: number | null | undefined) => (typeof v === 'number' && !legacy ? v : null)
   return (
     <div className="grid grid-cols-1 gap-6 fade-in">

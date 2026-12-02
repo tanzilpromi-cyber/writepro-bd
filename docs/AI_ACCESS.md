@@ -17,7 +17,24 @@ You asked for "a free API that will serve for 4–5 years". Here is the honest p
 
 This is the closest thing to "free AI for years": it costs you nothing, and it depends only on claude.ai continuing to offer artifacts.
 
-## For the stand-alone website, there are three options
+## Free option for the website: a Google Gemini API key
+
+Google offers a free tier for its Gemini API. The app can use your own Gemini key on the website and the installed app:
+
+1. **Get a key:** go to **aistudio.google.com/apikey**, sign in with Google, then **Create API key**.
+2. **Save it:** in WritePro BD, go to **Settings → AI evaluation → Free option: use a Google Gemini API key**, paste the key and press **Save and test**. The app checks the key and picks a fast Gemini model.
+3. **Repeat on your other device.** The key is not synced.
+
+**Safety:**
+- **The key stays out of everything you share.** It is stored only in that browser: never in the app's code, exports or the GitHub progress file. Never paste it into a chat or anywhere public; if you do, delete it in Google AI Studio and create a new one.
+- **Restricting it is optional but useful.** In Google Cloud Console (APIs & Services → Credentials → your key), you can allow only your website's address, for example `https://tanzilpromi-cyber.github.io/*`, so others cannot use it.
+
+**Limits:**
+- **The free tier has rate and daily limits.** When a limit is reached, the app says so and falls back to its rule-based checker.
+- **Free terms can change.** Google can change the free tier at any time; this is not a guarantee of free AI for years.
+- **Gemini's marking has not been calibrated for this course.** The prompts were written for the course's rubric. Use **Settings → Check the AI's accuracy** to see how well it agrees with the course's samples.
+
+## For the stand-alone website, there are three other options
 
 1. **Point learners to the claude.ai version for AI feedback** (no cost). The website keeps all non-AI features.
 2. **Run the WRITEPRO server proxy (`server/ai-proxy.mjs`)** with your own Anthropic API key on any Node host.

@@ -6,6 +6,7 @@ import { analyse, applyFixes, type Analysis, type Issue, type IssueKind } from '
 import type { Bi } from '../types'
 import { rubricForPrompt } from '../data/rubric'
 import type AnthropicT from '@anthropic-ai/sdk'
+import { geminiGenerate, getGemini } from '../lib/gemini'
 
 /** The 15 criteria of the specification (Part 4). Keys of the original ten are kept so that saved
  *  feedback and the exam rubrics still match; "effectiveness" is the task-completion criterion. */
@@ -197,7 +198,7 @@ export function getSample(): Promise<SampleFn | null> {
   return samplePromise
 }
 
-export type AiAvailability = 'runtime' | 'proxy' | 'apikey' | 'none'
+export type AiAvailability = 'runtime' | 'proxy' | 'apikey' | 'gemini' | 'none'
 
 /** Website path (decision D1): a server the site owner runs holds the API key; the browser holds none.
  *  Set at build time with VITE_AI_PROXY_URL. Empty means no proxy. */
@@ -281,7 +282,7 @@ export function normaliseAi(raw: RawAi, text: string, via: string): CoachResult 
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
   const bi = (v: unknown): Bi => (v && typeof v === 'object' ? { en: str((v as Bi).en), bn: str((v as Bi).bn) || undefined } : { en: str(v) })
   return {
-    engine: 'ai', engineNote: `AI evaluation by Claude (${via}). AI feedback is usually accurate but can occasionally be wrong; if an explanation seems doubtful, check it against the relevant lesson.`,
+    engine: 'ai', engineNote: `AI evaluation by ${via === 'Google Gemini' ? 'Google Gemini' : `Claude (${via})`}. AI feedback is usually accurate but can occasionally be wrong; if an explanation seems doubtful, check it against the relevant lesson.`,
     overall: clamp(Number(raw.overall ?? cats.effectiveness)), categories: cats, original: text, detected: ruleDetected(text),
     corrected: str(raw.corrected) || text, improved: str(raw.improved) || text, improvedNote: 'A polished version that keeps your ideas. Study the differences; do not memorise it.',
     errors: (raw.errors ?? []).map(e => {
@@ -332,6 +333,7 @@ export async function aiEvaluate(text: string, kind: WritingKind, opts: { task?:
   }
   if (AI_PROXY_URL) return normaliseAi(parseJson(await proxyCall(prompt, 16000, opts.signal)), text, 'WRITEPRO server')
   if (opts.apiKey) return normaliseAi(parseJson(await apiCall(opts.apiKey, prompt, 16000, opts.signal)), text, 'Anthropic API')
+  if (getGemini()) return normaliseAi(parseJson(await geminiGenerate(prompt, { json: true, maxTokens: 16000, signal: opts.signal })), text, 'Google Gemini')
   throw { code: 'unavailable', message: 'AI evaluation is not available here.' }
 }
 
@@ -341,6 +343,7 @@ export async function aiText(prompt: string, apiKey?: string): Promise<string> {
   if (sample) return (await sample(prompt, { cache: { gcTime: 3_600_000 } })).text
   if (AI_PROXY_URL) return proxyCall(prompt, 8000)
   if (apiKey) return apiCall(apiKey, prompt, 8000)
+  if (getGemini()) return geminiGenerate(prompt, { maxTokens: 8000 })
   throw { code: 'unavailable', message: 'AI is not available here.' }
 }
 
@@ -349,22 +352,23 @@ export async function aiJson<T>(prompt: string, apiKey?: string): Promise<T> {
   if (sample) return sample.json<T>(prompt, { cache: false })
   if (AI_PROXY_URL) return parseJson(await proxyCall(prompt, 16000)) as T
   if (apiKey) return parseJson(await apiCall(apiKey, prompt, 16000)) as T
+  if (getGemini()) return parseJson(await geminiGenerate(prompt, { json: true, maxTokens: 16000 })) as T
   throw { code: 'unavailable', message: 'AI is not available here.' }
 }
 
 export async function aiAvailability(apiKey?: string): Promise<AiAvailability> {
   if (await getSample()) return 'runtime'
   if (AI_PROXY_URL) return 'proxy'
-  return apiKey ? 'apikey' : 'none'
+  return apiKey ? 'apikey' : getGemini() ? 'gemini' : 'none'
 }
 
 export function aiErrorMessage(e: unknown): string {
   const code = (e as { code?: string })?.code ?? ''
   if (code === 'not_granted') return 'AI evaluation needs your permission. You declined it, so the rule-based engine was used. You can allow it from the artifact\'s Permissions menu.'
-  if (code === 'rate_limited') return 'Claude is busy or your usage limit was reached. Wait a few minutes and try again.'
+  if (code === 'rate_limited') return (e as { message?: string })?.message?.includes('Gemini') ? (e as { message: string }).message : 'The AI is busy or your usage limit was reached. Wait a few minutes and try again.'
   if (code === 'cancelled') return 'Evaluation cancelled.'
-  if (code === 'refused') return 'Claude declined this request. The rule-based result is shown instead.'
-  if (code === 'unavailable') return 'AI evaluation is not available in this view. Open the app on claude.ai, or add an Anthropic API key in Settings.'
+  if (code === 'refused') return 'The AI declined this request. The rule-based result is shown instead.'
+  if (code === 'unavailable') return 'AI evaluation is not available in this view. Open the app on claude.ai, or add a Google Gemini or Anthropic API key in Settings.'
   if (code === 'network') return 'The AI service could not be reached. Check your connection; the rule-based result is shown instead.'
   if (code === 'forbidden_origin') return 'This copy of the site is not allowed to use the AI server.'
   if (code === 'http_401') return 'The API key was rejected. Check it in Settings.'

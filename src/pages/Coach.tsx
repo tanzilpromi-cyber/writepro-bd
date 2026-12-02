@@ -8,7 +8,7 @@ import { FeedbackReport } from '../components/FeedbackReport'
 import { RevisionLoop } from '../components/RevisionLoop'
 import { DueWeaknesses } from '../components/DueWeaknesses'
 import { SentenceClinic, clinicItems } from '../components/SentenceClinic'
-import { useAiAvailable } from '../components/AiAssist'
+import { aiName, useAiAvailable } from '../components/AiAssist'
 import { aiErrorMessage, aiEvaluate, ruleEvaluate, type CoachResult, type WritingKind } from '../engine/coach'
 import { takeCoachDraft } from '../lib/handoff'
 import { recordWritingErrors } from '../engine/mastery'
@@ -88,7 +88,7 @@ export default function Coach() {
           <span className="flex-1" />
           {ai.available && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[rgb(var(--navy))]" checked={useAi} onChange={e => setUseAi(e.target.checked)} />Use AI evaluation</label>}
           {busy && ctl.current && <button className="btn-quiet" onClick={() => ctl.current?.abort()}>Stop</button>}
-          <button className="btn-primary" disabled={busy || words < 5} onClick={evaluate}><Icon name="coach" size={16} />{busy ? (useAi && ai.available ? 'Claude is reading your writing… (up to a minute)' : 'Checking…') : t('evaluate')}</button>
+          <button className="btn-primary" disabled={busy || words < 5} onClick={evaluate}><Icon name="coach" size={16} />{busy ? (useAi && ai.available ? `${aiName(ai.via)} is reading your writing… (up to a minute)` : 'Checking…') : t('evaluate')}</button>
         </div>
         <p className="text-xs text-muted">Explanations appear {bangla ? 'in English with Bangla support' : 'in English (Bangla hints on request)'}, based on your Bangla support mode in Settings.</p>
       </section>

@@ -4,7 +4,7 @@ import { useT } from '../i18n'
 import { href } from '../router'
 import { Bar, BnNote, Empty, PageHeader, Pill, Section, gradeFix, uid, wordCount, ModelNote } from '../components/ui'
 import { Icon } from '../components/Icon'
-import { useAiAvailable } from '../components/AiAssist'
+import { aiName, useAiAvailable } from '../components/AiAssist'
 import { EXAM_RULES, MOCK_EXAMS, type ExamTask, type MockExam } from '../data/exams'
 import { BENCHMARK_NOTE } from '../data/examBenchmarks'
 import { PLACEMENTS, measure, placementRange, type Placement } from '../engine/examCompare'
@@ -192,7 +192,7 @@ function Runner({ exam }: { exam: MockExam }) {
     return (
       <div className="fade-in">
         <a href={href('mock')} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><Icon name="left" size={15} />All mock exams</a>
-        <PageHeader eyebrow={`Result · ${new Date(review.at).toLocaleString()}`} title={exam.title} right={<Pill tone={review.engine === 'rule' ? 'warn' : 'navy'}>{review.engine === 'ai' ? 'Marked by Claude' : review.engine === 'mixed' ? 'Claude + self-marking' : 'Self-marking (AI unavailable)'}</Pill>} />
+        <PageHeader eyebrow={`Result · ${new Date(review.at).toLocaleString()}`} title={exam.title} right={<Pill tone={review.engine === 'rule' ? 'warn' : 'navy'}>{review.engine === 'ai' ? 'Marked by AI' : review.engine === 'mixed' ? 'Claude + self-marking' : 'Self-marking (AI unavailable)'}</Pill>} />
         {err && <p className="mb-4 rounded-md border border-warn/30 bg-warn/5 px-3 py-2 text-sm">{err}</p>}
         <Section>
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -237,7 +237,7 @@ function Runner({ exam }: { exam: MockExam }) {
           <ul className="mt-4 list-disc pl-5 text-sm text-muted">
             <li>The timer starts when you begin and continues even if you leave the page; the paper is submitted automatically when time runs out.</li>
             <li>Answers save automatically. Model answers appear only after you submit.</li>
-            <li>{ai.available ? 'Writing tasks will be marked by Claude (AI). Grammar items are marked automatically.' : 'AI marking is not available here: grammar items are marked automatically; writing, comprehension and translation answers are not given estimated marks — you mark them yourself against the model answers, and they are labelled self-marked.'}</li>
+            <li>{ai.available ? `Writing tasks will be marked by ${aiName(ai.via)} (AI). Grammar items are marked automatically.` : 'AI marking is not available here: grammar items are marked automatically; writing, comprehension and translation answers are not given estimated marks — you mark them yourself against the model answers, and they are labelled self-marked.'}</li>
           </ul>
           <h3 className="mt-4 text-sm font-semibold">Exam-day instructions</h3>
           <ol className="mt-1 list-decimal pl-5 text-sm">{EXAM_RULES[exam.pathway].map(r => <li key={r}>{r}</li>)}</ol>
@@ -403,7 +403,7 @@ function DrillRunner({ id }: { id: string }) {
           <p className="text-sm tnum text-muted">{w} words</p>
           {res && (
             <div className="fade-in grid grid-cols-1 gap-4">
-              <Section title={res.total >= 0 ? `Score: ${res.total} / ${res.max}` : 'Not marked yet: mark it yourself'} right={<Pill tone={res.engine === 'ai' ? 'navy' : 'warn'}>{res.engine === 'ai' ? 'Marked by Claude' : selfSaved ? 'Self-marked' : 'Not marked'}</Pill>}>
+              <Section title={res.total >= 0 ? `Score: ${res.total} / ${res.max}` : 'Not marked yet: mark it yourself'} right={<Pill tone={res.engine === 'ai' ? 'navy' : 'warn'}>{res.engine === 'ai' ? 'Marked by AI' : selfSaved ? 'Self-marked' : 'Not marked'}</Pill>}>
                 <CriteriaTable c={res.criteria} source={EXAM_RUBRICS[d.rubric].source} />
                 <p className="text-sm">{res.feedback}</p>
                 {res.total < 0 && (

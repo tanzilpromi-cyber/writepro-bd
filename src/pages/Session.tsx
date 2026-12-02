@@ -8,7 +8,7 @@ import { FeedbackReport } from '../components/FeedbackReport'
 import { SentenceClinic, clinicItems } from '../components/SentenceClinic'
 import { SelfMarkWriting } from '../components/SelfMarkWriting'
 import { sessionSnapshot } from '../engine/versioning'
-import { useAiAvailable } from '../components/AiAssist'
+import { aiName, useAiAvailable } from '../components/AiAssist'
 import { LabExerciseCard } from '../components/LabExerciseCard'
 import { recordEvidence } from '../engine/vocabKnowledge'
 import { CriticalReadingCard } from '../components/CriticalReadingCard'
@@ -514,7 +514,7 @@ function FeedbackBlock({ sp, planned }: { sp: SessionPlan; planned: number }) {
     <div className="grid gap-4">
       {w.score === undefined && !result ? (
         <Section title="Get feedback on today's writing">
-          <p className="text-sm">{ai.available ? 'Claude will evaluate your writing against the course rubric.' : 'The rule-based engine will check your writing (clearly labelled; it cannot judge meaning).'}</p>
+          <p className="text-sm">{ai.available ? `${aiName(ai.via)} will evaluate your writing against the course rubric.` : 'The rule-based engine will check your writing (clearly labelled; it cannot judge meaning).'}</p>
           <button className="btn-primary mt-3" disabled={busy} onClick={evaluate}><Icon name="coach" size={16} />{busy ? 'Evaluating… up to a minute' : 'Evaluate my writing'}</button>
           {note && <p className="mt-2 text-sm text-warn">{note}</p>}
         </Section>

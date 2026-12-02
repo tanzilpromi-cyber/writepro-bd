@@ -8,6 +8,7 @@ import { useL } from '../i18n'
 import { useInstall } from '../lib/pwa'
 import { buildExport, downloadText, exportFileName, inFrame, parseImport } from '../lib/exportData'
 import { clearBackup, getBackup, parseRepo } from '../lib/githubSync'
+import { getGemini, pickModel, setGemini } from '../lib/gemini'
 import { migrate } from '../store/store'
 import { href } from '../router'
 
@@ -67,7 +68,7 @@ export default function Preferences() {
       </Section>
 
       <Section title="AI evaluation">
-        <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'WRITEPRO server' ? 'AI evaluation is active through the WRITEPRO server. The API key is held on the server; none is stored in your browser.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
+        <p className="text-sm">{ai.checking ? 'Checking…' : ai.via === 'claude.ai' ? 'AI evaluation is active through your claude.ai account. Claude asks your permission the first time; no key is needed.' : ai.via === 'Google Gemini' ? 'AI evaluation is active with your Google Gemini key, stored in this browser only.' : ai.via === 'WRITEPRO server' ? 'AI evaluation is active through the WRITEPRO server. The API key is held on the server; none is stored in your browser.' : ai.via === 'API key' ? 'AI evaluation is active with your Anthropic API key.' : 'AI evaluation is not available in this view. The app uses its rule-based engine, clearly labelled.'}</p>
         {ai.via !== 'WRITEPRO server' && <details className="mt-3 text-sm" open={!ai.available && !ai.checking}>
           <summary className="cursor-pointer font-medium text-navy">Self-hosted: use an Anthropic API key</summary>
           <p className="mt-2 text-muted">Only needed if you run WritePro BD outside claude.ai. The key is stored in this browser only (never synced), and requests go directly from your browser to Anthropic. Anyone with access to this browser profile could read it, so use a key with a spending limit. Site owners should use the server-side proxy instead (server/ai-proxy.mjs), so that no key is kept in any browser.</p>
@@ -76,6 +77,7 @@ export default function Preferences() {
             <button className="btn-primary" onClick={() => { update(s => { s.apiKey = key.trim() || undefined }); setMsg(key.trim() ? 'Key saved on this device.' : 'Key removed.') }}>Save key</button>
           </div>
         </details>}
+        {ai.via !== 'claude.ai' && ai.via !== 'WRITEPRO server' && <GeminiKey onChange={setMsg} />}
         {ai.available && <p className="mt-3 text-sm"><a className="font-medium text-navy hover:underline" href={href('calibrate')}>Check the AI's accuracy (calibration)</a></p>}
         {msg && <p className="mt-2 text-sm text-good">{msg}</p>}
       </Section>
@@ -220,5 +222,46 @@ function DeviceSync() {
       )}
       {restored && <p className="mt-2 text-sm text-good">{restored}</p>}
     </Section>
+  )
+}
+
+/** Google Gemini key (free tier available) for AI feedback on the website. Stored in this browser only. */
+function GeminiKey({ onChange }: { onChange: (m: string) => void }) {
+  const saved = getGemini()
+  const [val, setVal] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  async function save() {
+    const k = val.trim()
+    if (!/^AIza[0-9A-Za-z_-]{30,}$/.test(k)) { setErr('This does not look like a Google AI key (it should start with "AIza").'); return }
+    setBusy(true); setErr('')
+    try { const model = await pickModel(k); setGemini({ key: k, model }); setVal(''); onChange(`Gemini key saved on this device. Model: ${model}.`) }
+    catch (e) { setErr(e instanceof Error ? e.message : 'The key could not be checked.') }
+    setBusy(false)
+  }
+  return (
+    <details className="mt-3 text-sm" open={!saved}>
+      <summary className="cursor-pointer font-medium text-navy">{saved ? 'Google Gemini key: saved on this device' : 'Free option: use a Google Gemini API key'}</summary>
+      {saved ? (
+        <div className="mt-2 grid gap-2">
+          <p>A Gemini key is saved on this device{saved.model ? <> (model <code>{saved.model}</code>)</> : null}. AI feedback, marking and hints now use Gemini.</p>
+          <div><button className="btn-ghost" onClick={() => { setGemini(null); onChange('Gemini key removed from this device.') }}>Remove key</button></div>
+        </div>
+      ) : (
+        <div className="mt-2 grid gap-2">
+          <ol className="list-decimal pl-5 text-muted">
+            <li>Get a key at <b>aistudio.google.com/apikey</b> (sign in with Google → Create API key).</li>
+            <li>Paste it here and press <b>Save and test</b>. The app checks the key and picks a fast Gemini model.</li>
+            <li>Do the same on your other device. The key is not synced.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <input id="p-gemini" type="password" autoComplete="off" className="input max-w-sm" value={val} onChange={e => setVal(e.target.value)} placeholder="AIza…" aria-label="Google Gemini API key" />
+            <button className="btn-primary" disabled={busy || !val.trim()} onClick={save}>{busy ? 'Checking…' : 'Save and test'}</button>
+          </div>
+          {err && <p className="text-bad">{err}</p>}
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">The key is stored only in this browser: never in the app&apos;s code, exports or your GitHub progress file. Never paste it into a chat or a public place. In Google Cloud you can restrict it to your website address so others cannot use it. Gemini&apos;s free tier has daily limits, and its feedback has not been calibrated for this course; the Calibration page can check it.</p>
+    </details>
   )
 }
